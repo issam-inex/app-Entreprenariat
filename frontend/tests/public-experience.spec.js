@@ -15,6 +15,7 @@ for (const role of ['student', 'company']) {
     await page.goto('/#accueil')
     const profile = page.getByRole('link', { name: 'Voir le profil de Compte test' })
     await expect(profile.locator('img')).toBeVisible()
+    await expect(profile.locator('.ui-avatar-initials')).toBeHidden()
     await expect(profile.locator('img')).toHaveAttribute('src', photo)
     await profile.click()
     await expect(page.getByRole('heading', { name: role === 'student' ? 'Mon profil' : 'Profil entreprise' })).toBeVisible()

@@ -13,7 +13,7 @@ export function Badge({ tone = 'neutral', children }) {
 
 export function Avatar({ name, photoUrl, className = '' }) {
   return <span className={`ui-avatar ${className}`.trim()} aria-hidden="true">
-    {initials(name)}
+    <span className="ui-avatar-initials">{initials(name)}</span>
     {photoUrl && <img key={photoUrl} src={photoUrl} alt="" onError={event => { event.currentTarget.hidden = true }} />}
   </span>
 }
