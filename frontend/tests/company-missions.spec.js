@@ -31,9 +31,10 @@ test('affiche la photo de l’étudiant retenu dans le suivi entreprise', async 
     work.delivery_correction_reason = route.request().postDataJSON().reason
     return route.fulfill({ json: {} })
   })
-  await mission.getByText('Demander une correction', { exact: true }).click()
-  await mission.getByLabel('Corrections à apporter').fill('Ajoutez les sources du visuel.')
-  await mission.getByRole('button', { name: 'Envoyer la demande' }).click()
+  await mission.getByRole('button', { name: 'Demander une correction' }).click()
+  await expect(mission.getByLabel('Message de correction')).toBeFocused()
+  await mission.getByLabel('Message de correction').fill('Ajoutez les sources du visuel.')
+  await mission.getByRole('button', { name: 'Envoyer le message' }).click()
   await expect(mission.getByText('Ajoutez les sources du visuel.')).toBeVisible()
   await expect(mission.getByRole('button', { name: 'Valider le livrable' })).toHaveCount(0)
 })

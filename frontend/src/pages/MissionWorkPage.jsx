@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Badge, Button, Notice } from '../components/ui.jsx'
 import { FormField, ValidatedForm } from '../components/ValidatedForm.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
@@ -10,6 +10,7 @@ import MissionRequirements from '../missions/MissionRequirements.jsx'
 const calendar = new Intl.DateTimeFormat('fr-MA', { dateStyle: 'long' })
 const steps = ['En cours', 'Livrable soumis', 'Terminée']
 export default function MissionWorkPage({ missions, company, busy, onDeliver, onComplete, onCorrect }) {
+  const [editingCorrection, setEditingCorrection] = useState(null)
   if (!missions.length) return <div className="panel">
     <p>{company ? 'Aucune mission attribuée pour le moment.' : 'Aucune mission acceptée pour le moment.'}</p>
     <Button href={company ? '#candidatures' : '#missions'}>{company ? 'Voir les candidatures' : 'Voir les missions'}</Button>
@@ -53,19 +54,25 @@ export default function MissionWorkPage({ missions, company, busy, onDeliver, on
       {correction && <Notice><strong>Corrections demandées</strong><p className="mission-description">{correction}</p></Notice>}
       {!company && (step === 0 || canReplace) && <MissionDeliveryForm replacing={canReplace} busy={busy} onDeliver={(payload, onInvalid) => onDeliver(mission.id, payload, onInvalid)} />}
       {company && step === 1 && !correction && <div className="form-actions">
-        <Button disabled={busy || flagged} onClick={() => {
-          if (window.confirm('Valider le livrable et terminer cette mission ?')) onComplete(mission.id)
-        }}>Valider le livrable</Button>
-        <details className="form-actions">
-          <summary>Demander une correction</summary>
-          <ValidatedForm className="auth-fields form-actions" onSubmit={(event, showErrors) => {
-            const reason = new FormData(event.currentTarget).get('reason').trim()
-            onCorrect(mission.id, reason, showErrors)
-          }}>
-            <FormField label="Corrections à apporter"><textarea name="reason" rows={3} required maxLength={2000} /></FormField>
-            <div><Button type="submit" disabled={busy}>Envoyer la demande</Button></div>
-          </ValidatedForm>
-        </details>
+        <div className="mission-edit-actions">
+          <Button disabled={busy || flagged} onClick={() => {
+            if (window.confirm('Valider le livrable et terminer cette mission ?')) onComplete(mission.id)
+          }}>Valider le livrable</Button>
+          <Button variant="outline" disabled={busy} aria-expanded={editingCorrection === mission.id}
+            onClick={() => setEditingCorrection(editingCorrection === mission.id ? null : mission.id)}>Demander une correction</Button>
+        </div>
+        {editingCorrection === mission.id && <ValidatedForm className="auth-fields form-actions" onSubmit={async (event, showErrors) => {
+          const reason = new FormData(event.currentTarget).get('reason').trim()
+          if (await onCorrect(mission.id, reason, showErrors)) setEditingCorrection(null)
+        }}>
+          <FormField label="Message de correction">
+            <textarea name="reason" rows={4} required maxLength={2000} autoFocus placeholder="Indiquez ce que l’étudiant doit corriger." />
+          </FormField>
+          <div className="mission-edit-actions">
+            <Button type="submit" disabled={busy}>Envoyer le message</Button>
+            <Button variant="outline" disabled={busy} onClick={() => setEditingCorrection(null)}>Annuler</Button>
+          </div>
+        </ValidatedForm>}
       </div>}
       {step === 2 && <p className="mission-publication">Terminée le <time dateTime={mission.completed_at}>{calendar.format(new Date(mission.completed_at))}</time></p>}
     </article>
