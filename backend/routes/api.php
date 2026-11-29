@@ -33,6 +33,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('missions/{id}/delivery', [MissionWorkController::class, 'submit'])->whereNumber('id');
         Route::get('missions/{id}/delivery/attachment', [MissionWorkController::class, 'download'])->whereNumber('id');
         Route::post('missions/{id}/complete', [MissionWorkController::class, 'complete'])->whereNumber('id');
+        Route::post('missions/{id}/delivery/correction', [MissionWorkController::class, 'requestCorrection'])->whereNumber('id');
         Route::post('missions', [MissionController::class, 'store']);
         Route::post('missions/brief/extract', MissionBriefController::class)->middleware('throttle:5,1');
         Route::patch('missions/{id}', [MissionController::class, 'update'])->whereNumber('id');

@@ -2,11 +2,13 @@ import { expect, test } from '@playwright/test'
 
 test('affiche la photo de l’étudiant retenu dans le suivi entreprise', async ({ page }) => {
   const photo = '/api/v1/missions/12/applications/3/profile/photo'
+  const work = { id: 12, title: 'Prototype', student: 'Issam', student_id: 3, student_photo_url: photo,
+    duration: 'Deux semaines', delivery_submitted_at: '2026-11-29T10:00:00Z' }
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
     account: { id: 1, name: 'Beta', role: 'company', status: 'verified', email_verified_at: '2026-01-01' },
   } }))
   await page.route('**/api/v1/missions/work', route => route.fulfill({ json: {
-    missions: [{ id: 12, title: 'Prototype', student: 'Issam', student_id: 3, student_photo_url: photo, duration: 'Deux semaines' }],
+    missions: [work],
   } }))
   await page.route(`**${photo}`, route => route.fulfill({
     contentType: 'image/png',
@@ -24,6 +26,16 @@ test('affiche la photo de l’étudiant retenu dans le suivi entreprise', async 
   await expect(page.getByText('Étudiant en design')).toBeVisible()
   await page.getByRole('link', { name: 'Retour aux missions en cours' }).click()
   await expect(mission.getByRole('heading', { name: 'Prototype' })).toBeVisible()
+  await page.route('**/sanctum/csrf-cookie', route => route.fulfill({ status: 204 }))
+  await page.route('**/api/v1/missions/12/delivery/correction', route => {
+    work.delivery_correction_reason = route.request().postDataJSON().reason
+    return route.fulfill({ json: {} })
+  })
+  await mission.getByText('Demander une correction', { exact: true }).click()
+  await mission.getByLabel('Corrections à apporter').fill('Ajoutez les sources du visuel.')
+  await mission.getByRole('button', { name: 'Envoyer la demande' }).click()
+  await expect(mission.getByText('Ajoutez les sources du visuel.')).toBeVisible()
+  await expect(mission.getByRole('button', { name: 'Valider le livrable' })).toHaveCount(0)
 })
 
 test('l’administrateur ouvre le dossier depuis une liste sans données privées', async ({ page }) => {

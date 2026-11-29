@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SubmitMissionDelivery;
+use App\Http\Requests\RequestDeliveryCorrection;
 use App\Models\Mission;
 use App\Models\MissionAttachment;
 use App\Models\User;
@@ -27,7 +28,7 @@ class MissionWorkController extends Controller
             ->where('m.status', 'occupied')->where('company.status', 'verified')->whereNotNull('company.email_verified_at')
             ->select(['m.id', 'm.title', 'm.description', 'm.duration', 'm.objectives', 'm.instructions', 'm.deliverables',
                 'm.evaluation_criteria', 'm.delivery_url', 'm.started_at', 'm.delivery_submitted_at', 'm.completed_at',
-                'm.delivery_link_reported_at', 'company.name as company'])
+                'm.delivery_link_reported_at', 'm.delivery_correction_reason', 'company.name as company'])
             ->selectRaw('CASE WHEN m.delivery_attachment_path IS NULL THEN 0 ELSE 1 END AS has_attachment')
             ->selectRaw("CASE WHEN m.delivery_scan_status = 'blocked' THEN 1 ELSE 0 END AS attachment_blocked")
             ->orderByDesc('m.id');
@@ -85,6 +86,7 @@ class MissionWorkController extends Controller
                 abort_unless($company->status === 'verified' && $company->hasVerifiedEmail() && $mission->status === 'occupied', 404);
                 $canReplace = $mission->completed_at === null && (
                     $mission->delivery_scan_status === 'blocked' || $mission->delivery_link_reported_at !== null
+                    || $mission->delivery_correction_reason !== null
                 );
                 abort_if($mission->delivery_submitted_at !== null && ! $canReplace, 409, 'Un livrable a déjà été soumis pour cette mission.');
                 $previousPath = $mission->delivery_attachment_path;
@@ -97,6 +99,7 @@ class MissionWorkController extends Controller
                     'delivery_attachment_path' => $path,
                     'delivery_scan_status' => null,
                     'delivery_link_reported_at' => null,
+                    'delivery_correction_reason' => null,
                     'delivery_submitted_at' => now('UTC')->toDateTimeString(),
                 ])->save();
                 return $previousPath;
@@ -145,9 +148,25 @@ class MissionWorkController extends Controller
             Gate::forUser($company)->authorize('publish', $mission);
             abort_unless($mission->status === 'occupied' && $mission->delivery_submitted_at !== null && $mission->completed_at === null,
                 409, 'Seule une mission avec un livrable à valider peut être terminée.');
+            abort_if($mission->delivery_correction_reason !== null, 409, 'Attendez le dépôt de la version corrigée avant de valider.');
             abort_if($mission->delivery_scan_status === 'blocked' || $mission->delivery_link_reported_at !== null,
                 409, 'Le livrable doit être disponible avant de valider la mission.');
             $mission->forceFill(['completed_at' => now('UTC')->toDateTimeString()])->save();
+        });
+
+        return response()->json((object) []);
+    }
+
+    public function requestCorrection(RequestDeliveryCorrection $request, int $id): JsonResponse
+    {
+        DB::transaction(function () use ($request, $id): void {
+            $company = User::lockForUpdate()->findOrFail($request->user()->id);
+            $mission = Mission::where('company_id', $company->id)->lockForUpdate()->findOrFail($id);
+            Gate::forUser($company)->authorize('publish', $mission);
+            abort_unless($mission->status === 'occupied' && $mission->delivery_submitted_at !== null
+                && $mission->completed_at === null && $mission->delivery_correction_reason === null,
+                409, 'Ce livrable ne peut pas faire l’objet d’une nouvelle demande de correction.');
+            $mission->forceFill(['delivery_correction_reason' => $request->validated('reason')])->save();
         });
 
         return response()->json((object) []);

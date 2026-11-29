@@ -276,7 +276,8 @@ export default function App() {
         !canTrack ? <Notice>Confirmez votre e-mail{company && ' et faites vérifier votre entreprise'} pour accéder au suivi des missions.</Notice> :
           workQuery.data ? <MissionWorkPage company={company} busy={busy} missions={workQuery.data.missions}
             onDeliver={(id, payload, onInvalid) => changeMission(`missions/${id}/delivery`, 'POST', payload, 'Livrable soumis.', onInvalid)}
-            onComplete={id => changeMission(`missions/${id}/complete`, 'POST', undefined, 'Livrable validé. Mission terminée.')} /> :
+            onComplete={id => changeMission(`missions/${id}/complete`, 'POST', undefined, 'Livrable validé. Mission terminée.')}
+            onCorrect={(id, reason, showErrors) => changeMission(`missions/${id}/delivery/correction`, 'POST', { reason }, 'Demande de correction enregistrée.', showErrors)} /> :
             !error && <Skeleton label="Chargement du suivi des missions…" />
       )}
       {data && page === 'applications' && (
