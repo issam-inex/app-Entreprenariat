@@ -7,6 +7,9 @@ const deny = ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/backend/**', '*
 
 export default defineConfig({
   plugins: [tailwindcss()],
+  optimizeDeps: {
+    include: ['@hookform/resolvers/zod', 'react-hook-form', 'zod', 'fflate', 'pdfjs-dist'],
+  },
   server: { proxy, fs: { deny } },
   preview: { proxy },
 })
