@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\ApplicationContact;
 use App\Models\Mission;
+use App\Models\MissionOperation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ class ApplicationContactController extends Controller
     public function __invoke(Request $request, int $id, int $student): JsonResponse
     {
         $company = $request->user();
-        $mission = Mission::where('company_id', $company->id)->findOrFail($id);
+        $mission = Mission::where('company_id', $company->id)->whereNull('archived_at')->findOrFail($id);
         Gate::authorize('publish', $mission);
         $input = $request->validate(['message' => 'required|string|max:2000']);
         $email = DB::table('applications as a')->join('users as s', 's.id', '=', 'a.student_id')
@@ -31,6 +32,7 @@ class ApplicationContactController extends Controller
         } catch (TransportExceptionInterface) {
             abort(503, 'Le service d’envoi d’e-mails est indisponible.');
         }
+        MissionOperation::record($mission, 'student_contacted', $company);
 
         return response()->json(['sent' => true]);
     }

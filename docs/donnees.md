@@ -31,6 +31,7 @@ erDiagram
 | `verification_documents` | Dossier, type de pièce, clé privée, MIME, taille, empreinte, état antivirus, dates. Clé de stockage unique. |
 | `verification_decisions` | Dossier, admin, état précédent et suivant, motif public, notes internes, références des contrôles et date. Historique append-only. |
 | `missions` | Entreprise, titre, description, durée, compétences, livrable attendu, date limite de candidature, état, date de publication |
+| `mission_operations` | Journal par entreprise. Identifiant et titre de la mission conservés après suppression, action, rôle de l’auteur, horodatage UTC. |
 | `mission_attachments` | Mission, nom d’origine affiché, clé de stockage privé unique. Jusqu’à trois documents fournis par l’entreprise. |
 | `student_profiles` | Profil lié au compte étudiant, bio, compétences, liens professionnels et clé de photo privée. |
 | `company_profiles` | Profil de présentation lié au compte entreprise, ville, secteur, description, site web et clé de photo privée. Séparé du dossier légal. |

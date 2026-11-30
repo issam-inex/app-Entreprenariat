@@ -1,5 +1,33 @@
 import { expect, test } from '@playwright/test'
 
+test('archive une mission terminée et affiche son historique', async ({ page }) => {
+  let archived = false
+  await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+    account: { id: 1, name: 'Beta', role: 'company', status: 'verified', email_verified_at: '2026-01-01' },
+  } }))
+  await page.route('**/api/v1/missions', route => route.fulfill({ json: {
+    missions: archived ? [] : [{ id: 12, title: 'Prototype terminé', status: 'occupied', completed_at: '2026-11-30T10:00:00Z' }],
+    applications: archived ? [] : [{ missionId: 12, studentId: 3 }],
+  } }))
+  await page.route('**/sanctum/csrf-cookie', route => route.fulfill({ status: 204 }))
+  await page.route('**/api/v1/missions/12', route => {
+    expect(route.request().method()).toBe('DELETE')
+    archived = true
+    return route.fulfill({ json: {} })
+  })
+  await page.route('**/api/v1/missions/history?page=1', route => route.fulfill({ json: {
+    data: [{ id: 1, action: 'archived', actor_role: 'company', mission_title: 'Prototype terminé', created_at: '2026-11-30 10:00:00' }],
+    last_page: 1,
+  } }))
+  await page.goto('/#mes-missions')
+  await expect(page.getByRole('button', { name: 'Modifier la mission' })).toBeDisabled()
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('button', { name: 'Supprimer la mission' }).click()
+  await expect(page.getByRole('heading', { name: 'Prototype terminé' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Historique des missions' }).click()
+  await expect(page.getByText('Mission terminée archivée', { exact: true })).toBeVisible()
+})
+
 test('affiche la photo de l’étudiant retenu dans le suivi entreprise', async ({ page }) => {
   const photo = '/api/v1/missions/12/applications/3/profile/photo'
   const work = { id: 12, title: 'Prototype', student: 'Issam', student_id: 3, student_photo_url: photo,

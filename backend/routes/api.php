@@ -29,6 +29,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('companies/{company}/photo', [CompanyProfileController::class, 'photo'])->whereNumber('company');
         Route::get('missions', [MissionController::class, 'index']);
         Route::get('missions/work', [MissionWorkController::class, 'index']);
+        Route::get('missions/history', [MissionController::class, 'history']);
         Route::get('missions/{mission}/attachments/{attachment}', MissionAttachmentController::class)->whereNumber(['mission', 'attachment']);
         Route::post('missions/{id}/delivery', [MissionWorkController::class, 'submit'])->whereNumber('id');
         Route::get('missions/{id}/delivery/attachment', [MissionWorkController::class, 'download'])->whereNumber('id');

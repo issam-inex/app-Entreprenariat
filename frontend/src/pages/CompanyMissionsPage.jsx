@@ -17,7 +17,8 @@ export default function CompanyMissionsPage({ data, busy, onEdit, onPublish, onV
     return <div className="cards">{missions.map(mission => {
       const hasApplications = data.applications.some(application => application.missionId === mission.id)
       const draft = mission.status === 'draft'
-      const canChange = draft || (canPublish && !hasApplications)
+      const canChange = draft || (canPublish && !hasApplications && !mission.completed_at)
+      const canDelete = draft || (canPublish && (mission.completed_at || !hasApplications))
       const actionHintId = `mission-action-hint-${mission.id}`
       return <article className="panel" key={mission.id}>
         <h3>{mission.title}</h3>
@@ -52,12 +53,15 @@ export default function CompanyMissionsPage({ data, busy, onEdit, onPublish, onV
               {mission.status === 'hidden' ? 'Réafficher la mission' : 'Masquer la mission'}
             </Button>
           )}
-          <Button variant="outline" disabled={busy || !canChange} aria-describedby={canChange ? undefined : actionHintId} onClick={() => {
-            if (window.confirm(`Supprimer définitivement la mission « ${mission.title} » ?`)) onDelete(mission.id)
+          <Button variant="outline" disabled={busy || !canDelete} aria-describedby={canDelete ? undefined : actionHintId} onClick={() => {
+            const action = mission.completed_at ? 'Archiver la mission terminée' : 'Supprimer définitivement la mission'
+            if (window.confirm(`${action} « ${mission.title} » ?`)) onDelete(mission.id, Boolean(mission.completed_at))
           }}>Supprimer la mission</Button>
         </div>
         {!canChange && <p className="mission-publication" id={actionHintId}>
-          {canPublish
+          {mission.completed_at && canPublish
+            ? 'Cette mission est terminée. Sa suppression la retire de votre espace et conserve son historique.'
+            : canPublish
             ? 'Cette mission a déjà reçu des candidatures. Ses conditions et son historique sont conservés.'
             : 'La modification et la suppression de cette mission nécessitent une entreprise vérifiée et un e-mail confirmé.'}
         </p>}

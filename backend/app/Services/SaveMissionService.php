@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Mission;
 use App\Models\MissionAttachment;
+use App\Models\MissionOperation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -59,6 +60,7 @@ class SaveMissionService
                 if ($removed->isNotEmpty()) {
                     MissionAttachment::where('mission_id', $mission->id)->whereIn('id', $removed->pluck('id'))->delete();
                 }
+                MissionOperation::record($mission, $id === null ? 'created' : 'updated', $company);
 
                 return [$mission, $removed->pluck('path')->all()];
             });

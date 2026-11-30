@@ -289,6 +289,14 @@ class CompanyVerificationTest extends TestCase
         $this->actingAs($student)->getJson($work)->assertJsonPath('missions.0.delivery_url', $url);
         $this->assertNotNull($this->getJson($work)->json('missions.0.completed_at'));
         $this->getJson('/api/v1/missions')->assertJsonCount(0, 'missions');
+        $history = '/api/v1/missions/history';
+        $this->getJson($history)->assertForbidden();
+        $this->actingAs($other)->deleteJson("/api/v1/missions/$mission")->assertNotFound();
+        $this->actingAs($company->fresh())->deleteJson("/api/v1/missions/$mission")->assertOk();
+        $this->getJson($work)->assertJsonCount(0, 'missions');
+        $this->getJson($history)->assertOk()->assertJsonPath('data.0.action', 'archived')
+            ->assertJsonPath('data.1.action', 'completed');
+        $this->actingAs($student)->getJson($work)->assertJsonPath('missions.0.id', $mission);
         $this->actingAs($admin)->postJson($decision, ['status' => 'rejected', 'expected_status' => 'pending', 'reason' => 'Dossier périmé'])->assertConflict();
         $this->postJson($decision, ['status' => 'rejected', 'expected_status' => 'verified', 'reason' => 'Dossier à réexaminer'])->assertCreated();
         $this->actingAs($student)->getJson('/api/v1/missions')->assertJsonCount(0, 'missions')->assertJsonCount(0, 'companies');
@@ -305,6 +313,8 @@ class CompanyVerificationTest extends TestCase
         ])->assertCreated()->json('id');
         $this->deleteJson("/api/v1/missions/{$draft}")->assertOk();
         $this->assertDatabaseMissing('missions', ['id' => $draft]);
+        $this->getJson($history)->assertOk()->assertJsonPath('data.0.action', 'deleted')
+            ->assertJsonPath('data.0.mission_id', $draft)->assertJsonCount(2, 'data');
 
         $removeCompany = "$companies/{$company->id}";
         $this->deleteJson($removeCompany)->assertForbidden();

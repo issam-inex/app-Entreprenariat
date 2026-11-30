@@ -10,6 +10,7 @@ import ApplicationsPage from './pages/ApplicationsPage.jsx'
 import CompanyMissionsPage from './pages/CompanyMissionsPage.jsx'
 import MyApplicationsPage from './pages/MyApplicationsPage.jsx'
 import MissionWorkPage from './pages/MissionWorkPage.jsx'
+import MissionHistoryPage from './pages/MissionHistoryPage.jsx'
 import MissionForm from './missions/MissionForm.jsx'
 import { emptyMission, fields } from './missions/missionFields.js'
 import { pageFromHash, pageHashes } from './navigation.js'
@@ -36,7 +37,7 @@ export default function App() {
   const company = account?.role === 'company'
   const admin = account?.role === 'admin'
   const defaultPage = admin ? 'admin' : company ? 'verification' : 'missions'
-  const allowedPages = admin ? ['admin'] : company ? ['verification', 'publish', 'companyMissions', 'applications', 'missionWork', 'companyProfile'] : ['missions', 'companies', 'myApplications', 'missionWork', 'studentProfile']
+  const allowedPages = admin ? ['admin'] : company ? ['verification', 'publish', 'companyMissions', 'applications', 'missionWork', 'missionHistory', 'companyProfile'] : ['missions', 'companies', 'myApplications', 'missionWork', 'studentProfile']
   const allowed = allowedPages.includes(page)
   const profileKey = ['student-profile', account?.id]
   const profileQuery = useQuery({
@@ -288,8 +289,8 @@ export default function App() {
       )}
       {data && page === 'companyMissions' && (
         <CompanyMissionsPage data={data} busy={busy} onEdit={editMission}
-          onDelete={async id => {
-            const deleted = await changeMission(`missions/${id}`, 'DELETE', undefined, 'Mission supprimée.')
+          onDelete={async (id, completed) => {
+            const deleted = await changeMission(`missions/${id}`, 'DELETE', undefined, completed ? 'Mission terminée archivée.' : 'Mission supprimée.')
             if (deleted && editing?.id === id) setEditing(null)
           }}
           onPublish={id => changeMission(`missions/${id}/publish`, 'POST', undefined, 'Mission publiée.')}
@@ -297,6 +298,7 @@ export default function App() {
           onVisibility={(id, visible) => changeMission(`missions/${id}/visibility`, 'PATCH', { visible }, visible ? 'Mission à nouveau visible.' : 'Mission masquée.')}
           canPublish={account.status === 'verified' && Boolean(account.email_verified_at)} />
       )}
+      {company && page === 'missionHistory' && <MissionHistoryPage accountId={account.id} />}
     </WorkspaceLayout>
   )
 }

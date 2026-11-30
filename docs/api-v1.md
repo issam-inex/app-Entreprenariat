@@ -46,6 +46,8 @@ Le premier incrément expose une inscription commune `POST /auth/register` avec 
 
 ## Missions, candidatures et livrables
 
+`GET /missions/history` retourne 20 événements par page pour l’entreprise titulaire, du plus récent au plus ancien. Chaque entrée comporte l’action, le titre de la mission au moment de l’action, le rôle de l’auteur et la date UTC. Le journal démarre au déploiement. La suppression d’une mission terminée est un archivage côté entreprise. La suppression d’une mission sans candidature retire la mission et ses pièces jointes. Les deux opérations restent dans le journal.
+
 Les candidatures étudiantes de `GET /missions` incluent `company` et `companyId` pour retrouver le profil dans l’annuaire. Le suivi `GET /missions/work` expose `company_id` et `company_photo_url` côté étudiant, et `student_id` et `student_photo_url` côté entreprise pour ouvrir les profils autorisés.
 
 La création et la modification acceptent jusqu’à trois pièces jointes privées de 2 Mo chacune. Envoyer `attachments[]` en multipart. Pour modifier une mission en multipart, utiliser `POST /missions/{id}` avec `_method=PATCH`. Le champ facultatif `remove_attachments` contient les identifiants à retirer. Les listes exposent `attachments[].id` et `attachments[].name`. `GET /missions/{mission}/attachments/{attachment}` télécharge le fichier pour l’entreprise propriétaire, les étudiants ayant accès à la mission dans le catalogue ou l’étudiant retenu dans son suivi.

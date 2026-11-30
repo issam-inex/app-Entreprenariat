@@ -1,4 +1,5 @@
 export const pages = {
+  missionHistory: ['Historique des missions', 'Consultez les opérations enregistrées sur vos missions.', '◷'],
   studentProfile: ['Mon profil', 'Mettez à jour votre photo, vos compétences et vos liens professionnels.', '◉'],
   companyProfile: ['Profil entreprise', 'Présentez votre entreprise aux étudiants.', '◉'],
   myApplications: ['Mes candidatures', 'Consultez, modifiez ou retirez vos candidatures.', '▣'],
@@ -13,6 +14,7 @@ export const pages = {
 }
 
 export const pageHashes = {
+  missionHistory: '#historique-missions',
   studentProfile: '#mon-profil',
   companyProfile: '#profil-entreprise',
   myApplications: '#mes-candidatures',

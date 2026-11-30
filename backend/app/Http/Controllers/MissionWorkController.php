@@ -6,6 +6,7 @@ use App\Http\Requests\SubmitMissionDelivery;
 use App\Http\Requests\RequestDeliveryCorrection;
 use App\Models\Mission;
 use App\Models\MissionAttachment;
+use App\Models\MissionOperation;
 use App\Models\User;
 use App\Services\CompanyProfileService;
 use Illuminate\Http\JsonResponse;
@@ -33,7 +34,7 @@ class MissionWorkController extends Controller
             ->selectRaw("CASE WHEN m.delivery_scan_status = 'blocked' THEN 1 ELSE 0 END AS attachment_blocked")
             ->orderByDesc('m.id');
         if ($user->role === 'company') {
-            $query->where('m.company_id', $user->id)->join('users as student', 'student.id', '=', 'm.selected_student_id')
+            $query->where('m.company_id', $user->id)->whereNull('m.archived_at')->join('users as student', 'student.id', '=', 'm.selected_student_id')
                 ->leftJoin('student_profiles as student_profile', 'student_profile.user_id', '=', 'student.id')
                 ->addSelect(['student.name as student', 'student.id as student_id'])
                 ->selectRaw('CASE WHEN student_profile.photo_path IS NULL THEN 0 ELSE 1 END AS student_has_photo');
@@ -90,6 +91,7 @@ class MissionWorkController extends Controller
                 );
                 abort_if($mission->delivery_submitted_at !== null && ! $canReplace, 409, 'Un livrable a déjà été soumis pour cette mission.');
                 $previousPath = $mission->delivery_attachment_path;
+                $replacing = $mission->delivery_submitted_at !== null;
                 if ($attachment) {
                     $path = $attachment->store('mission-deliveries', 'local');
                     abort_unless($path, 503, 'Le stockage est momentanément indisponible.');
@@ -102,6 +104,7 @@ class MissionWorkController extends Controller
                     'delivery_correction_reason' => null,
                     'delivery_submitted_at' => now('UTC')->toDateTimeString(),
                 ])->save();
+                MissionOperation::record($mission, $replacing ? 'delivery_replaced' : 'delivery_submitted', $student);
                 return $previousPath;
             });
         } catch (Throwable $exception) {
@@ -152,6 +155,7 @@ class MissionWorkController extends Controller
             abort_if($mission->delivery_scan_status === 'blocked' || $mission->delivery_link_reported_at !== null,
                 409, 'Le livrable doit être disponible avant de valider la mission.');
             $mission->forceFill(['completed_at' => now('UTC')->toDateTimeString()])->save();
+            MissionOperation::record($mission, 'completed', $company);
         });
 
         return response()->json((object) []);
@@ -167,6 +171,7 @@ class MissionWorkController extends Controller
                 && $mission->completed_at === null && $mission->delivery_correction_reason === null,
                 409, 'Ce livrable ne peut pas faire l’objet d’une nouvelle demande de correction.');
             $mission->forceFill(['delivery_correction_reason' => $request->validated('reason')])->save();
+            MissionOperation::record($mission, 'correction_requested', $company);
         });
 
         return response()->json((object) []);
