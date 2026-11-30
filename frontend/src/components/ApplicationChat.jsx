@@ -103,7 +103,9 @@ export default function ApplicationChat({ missionId, studentId, participant, onC
         </article>)}
       </div>
       {thread.data.read_only && <p className="empty">Conversation archivée, en lecture seule.</p>}
-      {!thread.data.read_only && !before && <form className="auth-fields" onSubmit={send}>
+      {!thread.data.read_only && thread.data.can_send === false &&
+        <Notice>Vous pourrez répondre après le premier message de l’entreprise.</Notice>}
+      {!thread.data.read_only && thread.data.can_send !== false && !before && <form className="auth-fields" onSubmit={send}>
         <label className="field">Votre message
           <textarea rows={3} maxLength={2000} value={body} disabled={sending} onChange={event => setBody(event.target.value)} />
         </label>

@@ -31,11 +31,14 @@ class ApplicationMessagesTest extends TestCase
         }
         $firstPath = "/api/v1/missions/{$mission->id}/applications/{$student->id}/messages";
         $secondPath = "/api/v1/missions/{$second->id}/applications/{$student->id}/messages";
+        $this->getJson($secondPath)->assertJsonPath('can_send', false);
+        $this->postJson($secondPath, ['body' => 'Premier message étudiant'])->assertForbidden();
+        $this->actingAs($company)->getJson($firstPath)->assertJsonPath('can_send', true);
         $this->actingAs($company)->postJson($firstPath, ['body' => 'Bonjour'])->assertCreated();
         $unread = '/api/v1/messages/unread';
         $this->getJson($unread)->assertJsonPath('total', 0);
         $message = $this->actingAs($student)->getJson($secondPath)->assertJsonPath('messages.0.body', 'Bonjour')
-            ->assertJsonPath('messages.0.read', false)->json('messages.0.id');
+            ->assertJsonPath('messages.0.read', false)->assertJsonPath('can_send', true)->json('messages.0.id');
         $this->getJson($unread)->assertJsonPath('total', 1)
             ->assertJsonPath('conversations.0.peer_id', $company->id)->assertJsonPath('conversations.0.count', 1);
         $this->actingAs($company)->postJson("$firstPath/read", ['through_id' => $message])->assertNotFound();

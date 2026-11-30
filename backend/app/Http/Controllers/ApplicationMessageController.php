@@ -34,6 +34,8 @@ class ApplicationMessageController extends Controller
             ])->values(),
             'before' => $messages->count() > 50 ? $page->last()->id : null,
             'read_only' => $thread['active_mission'] === null,
+            'can_send' => $thread['active_mission'] !== null
+                && ($request->user()->role === 'company' || $this->companyHasMessaged((int) $thread['company_id'], $student)),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -84,6 +86,8 @@ class ApplicationMessageController extends Controller
             DB::transaction(function () use ($request, $mission, $student, &$path): void {
                 $thread = $this->thread($request, $mission, $student, lock: true);
                 abort_if($thread['active_mission'] === null, 409, 'Cette conversation est en lecture seule.');
+                abort_if($request->user()->role === 'student' && ! $this->companyHasMessaged((int) $thread['company_id'], $student),
+                    403, 'Vous pourrez répondre après le premier message de l’entreprise.');
                 $file = $request->file('attachment');
                 if ($file) {
                     $path = $file->store('message-attachments', 'local');
@@ -123,6 +127,12 @@ class ApplicationMessageController extends Controller
             'Content-Type' => 'application/octet-stream',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function companyHasMessaged(int $company, int $student): bool
+    {
+        return DB::table('application_messages')->where('company_id', $company)
+            ->where('student_id', $student)->where('sender_id', $company)->exists();
     }
 
     private function thread(Request $request, int $mission, int $student, bool $lock = false): array

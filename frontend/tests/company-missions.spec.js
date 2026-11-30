@@ -1,5 +1,25 @@
 import { expect, test } from '@playwright/test'
 
+test('l’étudiant attend le premier message avant de pouvoir répondre', async ({ page }) => {
+  let contacted = false
+  await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+    account: { id: 3, name: 'Issam', role: 'student', email_verified_at: '2026-01-01' },
+  } }))
+  await page.route('**/api/v1/missions', route => route.fulfill({ json: {
+    missions: [], applications: [{ missionId: 12, companyId: 1, company: 'Beta', title: 'Projet' }],
+  } }))
+  await page.route('**/api/v1/missions/12/applications/3/messages', route => route.fulfill({ json: {
+    messages: contacted ? [{ id: 1, body: 'Bonjour', mine: false, read: true, created_at: '2026-11-30T11:00:00Z' }] : [],
+    can_send: contacted, read_only: false, before: null,
+  } }))
+  await page.goto('/#messages?mission=12&etudiant=3')
+  await expect(page.getByText('Vous pourrez répondre après le premier message de l’entreprise.')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Votre message' })).toHaveCount(0)
+  contacted = true
+  await page.reload()
+  await expect(page.getByRole('textbox', { name: 'Votre message' })).toBeVisible()
+})
+
 test('deux projets pour le même candidat ouvrent une seule conversation', async ({ page }) => {
   let read = false
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {

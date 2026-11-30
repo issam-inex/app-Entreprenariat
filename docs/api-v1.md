@@ -48,6 +48,8 @@ Le premier incrément expose une inscription commune `POST /auth/register` avec 
 
 `GET /messages/unread` retourne le total et les compteurs par interlocuteur pour les conversations accessibles. Les messages exposent `read`. `POST /missions/{mission}/applications/{student}/messages/read` enregistre la lecture des messages reçus jusqu’à `through_id`, sans marquer ceux de l’expéditeur.
 
+La conversation retourne `can_send`. L’étudiant peut envoyer du texte ou une pièce jointe uniquement après un premier message de l’entreprise dans la conversation commune. Une tentative avant ce premier message renvoie 403.
+
 L’envoi de messages accepte aussi une pièce jointe `attachment` en multipart, avec ou sans texte. Formats PDF, JPG/JPEG, PNG, WebP, DOCX, XLSX et PPTX, 2 Mo maximum. Le nom apparaît dans `attachment_name`. `GET /missions/{mission}/applications/{student}/messages/{message}/attachment` télécharge le fichier privé après contrôle des participants.
 
 `GET /missions/{mission}/applications/{student}/messages` retourne les 50 derniers messages entre l’entreprise et l’étudiant, toutes leurs missions confondues, ainsi qu’un curseur `before`. Une candidature existante permet d’accéder à la conversation. `POST` au même chemin enregistre `body` (2 000 caractères maximum) si au moins une des candidatures concerne une mission non archivée. Seuls le candidat et l’entreprise propriétaire vérifiée y ont accès, avec e-mail confirmé. Les messages précédents sont conservés lorsque l’une des candidatures est retirée.
