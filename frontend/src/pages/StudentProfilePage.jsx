@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { FormField, ValidatedForm } from '../components/ValidatedForm.jsx'
 import { Notice, Skeleton } from '../components/ui.jsx'
 import ProfilePhotoPicker from '../components/ProfilePhotoPicker.jsx'
+import { StudentRatingSummary } from '../components/StudentRating.jsx'
 import { request } from '../services/api.js'
 import ProfileLinks from './ProfileLinks.jsx'
 
@@ -48,7 +49,7 @@ export default function StudentProfilePage({ account, query, onSave }) {
     <ValidatedForm className="auth-fields" onSubmit={save}>
       <div className="student-profile-identity">
         <ProfilePhotoPicker key={profile.photo_url ?? 'empty'} name={account.name} photoUrl={profile.photo_url} disabled={saving} />
-        <h2>{account.name}</h2>
+        <div><h2>{account.name}</h2><StudentRatingSummary rating={profile.rating} /></div>
       </div>
       {profile.photo_url && <FormField label="Retirer la photo actuelle"><input type="checkbox" name="remove_photo" value="1" /></FormField>}
       <FormField label="Bio">

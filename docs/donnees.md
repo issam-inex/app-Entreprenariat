@@ -34,6 +34,7 @@ erDiagram
 | `mission_operations` | Journal par entreprise. Identifiant et titre de la mission conservés après suppression, action, rôle de l’auteur, horodatage UTC. |
 | `mission_attachments` | Mission, nom d’origine affiché, clé de stockage privé unique. Jusqu’à trois documents fournis par l’entreprise. |
 | `student_profiles` | Profil lié au compte étudiant, bio, compétences, liens professionnels et clé de photo privée. |
+| `student_ratings` | Une note de 1 à 5 par paire étudiant–entreprise. |
 | `company_profiles` | Profil de présentation lié au compte entreprise, ville, secteur, description, site web et clé de photo privée. Séparé du dossier légal. |
 
 Le champ nullable `applications.rejected_at` conserve un refus explicite de l’entreprise, indépendamment de l’attribution de la mission.

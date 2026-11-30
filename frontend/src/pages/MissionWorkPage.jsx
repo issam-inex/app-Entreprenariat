@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Badge, Button, Notice } from '../components/ui.jsx'
 import { FormField, ValidatedForm } from '../components/ValidatedForm.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
+import { StudentRatingForm } from '../components/StudentRating.jsx'
 import { applicantProfileHref, companyProfileHref } from '../navigation.js'
 import AttachmentDownload from '../missions/AttachmentDownload.jsx'
 import MissionDeliveryForm from '../missions/MissionDeliveryForm.jsx'
@@ -9,7 +10,7 @@ import MissionRequirements from '../missions/MissionRequirements.jsx'
 
 const calendar = new Intl.DateTimeFormat('fr-MA', { dateStyle: 'long' })
 const steps = ['En cours', 'Livrable soumis', 'Terminée']
-export default function MissionWorkPage({ missions, company, busy, onDeliver, onComplete, onCorrect }) {
+export default function MissionWorkPage({ missions, company, busy, onDeliver, onComplete, onCorrect, onRate }) {
   const [editingCorrection, setEditingCorrection] = useState(null)
   if (!missions.length) return <div className="panel">
     <p>{company ? 'Aucune mission attribuée pour le moment.' : 'Aucune mission acceptée pour le moment.'}</p>
@@ -75,6 +76,8 @@ export default function MissionWorkPage({ missions, company, busy, onDeliver, on
         </ValidatedForm>}
       </div>}
       {step === 2 && <p className="mission-publication">Terminée le <time dateTime={mission.completed_at}>{calendar.format(new Date(mission.completed_at))}</time></p>}
+      {company && step === 2 && <StudentRatingForm key={mission.student_rating ?? 'unrated'}
+        score={mission.student_rating} busy={busy} onRate={score => onRate(mission.id, score)} />}
     </article>
   })}</div>
 }

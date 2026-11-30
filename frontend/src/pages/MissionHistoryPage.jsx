@@ -11,6 +11,7 @@ const labels = {
   released: 'Mission libérée', student_contacted: 'Étudiant contacté',
   delivery_submitted: 'Livrable soumis', delivery_replaced: 'Nouvelle version déposée',
   correction_requested: 'Correction demandée', completed: 'Livrable validé et mission terminée',
+  student_rated: 'Note de l’étudiant enregistrée',
 }
 const calendar = new Intl.DateTimeFormat('fr-MA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Casablanca' })
 

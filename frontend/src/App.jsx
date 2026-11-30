@@ -278,7 +278,8 @@ export default function App() {
           workQuery.data ? <MissionWorkPage company={company} busy={busy} missions={workQuery.data.missions}
             onDeliver={(id, payload, onInvalid) => changeMission(`missions/${id}/delivery`, 'POST', payload, 'Livrable soumis.', onInvalid)}
             onComplete={id => changeMission(`missions/${id}/complete`, 'POST', undefined, 'Livrable validé. Mission terminée.')}
-            onCorrect={(id, reason, showErrors) => changeMission(`missions/${id}/delivery/correction`, 'POST', { reason }, 'Demande de correction enregistrée.', showErrors)} /> :
+            onCorrect={(id, reason, showErrors) => changeMission(`missions/${id}/delivery/correction`, 'POST', { reason }, 'Demande de correction enregistrée.', showErrors)}
+            onRate={(id, score) => changeMission(`missions/${id}/student-rating`, 'PUT', { score }, 'Note enregistrée.')} /> :
             !error && <Skeleton label="Chargement du suivi des missions…" />
       )}
       {data && page === 'applications' && (

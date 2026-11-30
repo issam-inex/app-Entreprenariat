@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SubmitMissionDelivery;
+use App\Http\Requests\SaveStudentRating;
 use App\Http\Requests\RequestDeliveryCorrection;
 use App\Models\Mission;
 use App\Models\MissionAttachment;
 use App\Models\MissionOperation;
+use App\Models\StudentRating;
 use App\Models\User;
 use App\Services\CompanyProfileService;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +38,10 @@ class MissionWorkController extends Controller
         if ($user->role === 'company') {
             $query->where('m.company_id', $user->id)->whereNull('m.archived_at')->join('users as student', 'student.id', '=', 'm.selected_student_id')
                 ->leftJoin('student_profiles as student_profile', 'student_profile.user_id', '=', 'student.id')
-                ->addSelect(['student.name as student', 'student.id as student_id'])
+                ->leftJoin('student_ratings as rating', function ($join): void {
+                    $join->on('rating.student_id', '=', 'student.id')->on('rating.company_id', '=', 'm.company_id');
+                })
+                ->addSelect(['student.name as student', 'student.id as student_id', 'rating.score as student_rating'])
                 ->selectRaw('CASE WHEN student_profile.photo_path IS NULL THEN 0 ELSE 1 END AS student_has_photo');
         } else {
             $query->where('m.selected_student_id', $user->id)
@@ -172,6 +177,27 @@ class MissionWorkController extends Controller
                 409, 'Ce livrable ne peut pas faire l’objet d’une nouvelle demande de correction.');
             $mission->forceFill(['delivery_correction_reason' => $request->validated('reason')])->save();
             MissionOperation::record($mission, 'correction_requested', $company);
+        });
+
+        return response()->json((object) []);
+    }
+
+    public function rateStudent(SaveStudentRating $request, int $id): JsonResponse
+    {
+        DB::transaction(function () use ($request, $id): void {
+            $company = User::lockForUpdate()->findOrFail($request->user()->id);
+            $mission = Mission::where('company_id', $company->id)->whereNull('archived_at')->lockForUpdate()->findOrFail($id);
+            Gate::forUser($company)->authorize('publish', $mission);
+            abort_unless($mission->status === 'occupied' && $mission->completed_at && $mission->selected_student_id,
+                409, 'Terminez la mission avant de noter l’étudiant.');
+            $score = (int) $request->validated('score');
+            $ratings = StudentRating::where('student_id', $mission->selected_student_id)->where('company_id', $company->id);
+            if ((int) $ratings->value('score') === $score) {
+                return;
+            }
+            StudentRating::upsert([['student_id' => $mission->selected_student_id, 'company_id' => $company->id, 'score' => $score]],
+                ['student_id', 'company_id'], ['score']);
+            MissionOperation::record($mission, 'student_rated', $company);
         });
 
         return response()->json((object) []);

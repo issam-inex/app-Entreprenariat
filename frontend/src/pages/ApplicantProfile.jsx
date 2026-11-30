@@ -2,6 +2,7 @@ import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Avatar, Button, Notice, Skeleton } from '../components/ui.jsx'
 import { request } from '../services/api.js'
+import { StudentRatingSummary } from '../components/StudentRating.jsx'
 
 const dateFormat = new Intl.DateTimeFormat('fr-MA', { dateStyle: 'long', timeZone: 'UTC' })
 
@@ -25,6 +26,7 @@ export default function ApplicantProfile({ path, backHref, onBack }) {
           </p>}
         </div>
       </div>
+      <StudentRatingSummary rating={profile.rating} />
       {profile.bio && <section className="form-actions"><h3>Bio</h3><p className="mission-description">{profile.bio}</p></section>}
       {profile.skills && <section className="form-actions"><h3>Compétences</h3><p className="mission-description">{profile.skills}</p></section>}
       {profile.links.length > 0 && <section className="form-actions">

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveStudentProfile;
 use App\Models\Mission;
 use App\Models\StudentProfile;
+use App\Models\StudentRating;
 use App\Models\User;
 use App\Services\StudentProfileService;
 use Illuminate\Http\JsonResponse;
@@ -20,7 +21,7 @@ class StudentProfileController extends Controller
     {
         abort_unless($request->user()->role === 'student', 403);
 
-        return $this->response(StudentProfile::find($request->user()->id) ?? new StudentProfile);
+        return $this->response(StudentProfile::find($request->user()->id) ?? new StudentProfile, $request->user()->id);
     }
 
     public function update(SaveStudentProfile $request, StudentProfileService $service): JsonResponse
@@ -28,7 +29,7 @@ class StudentProfileController extends Controller
         $profile = $service->save($request->user(), $request->safe()->except(['photo', 'remove_photo']),
             $request->file('photo'), $request->boolean('remove_photo'));
 
-        return $this->response($profile);
+        return $this->response($profile, $request->user()->id);
     }
 
     public function photo(Request $request): StreamedResponse
@@ -48,6 +49,7 @@ class StudentProfileController extends Controller
             'bio' => $profile?->bio,
             'skills' => $profile?->skills,
             'links' => $profile?->links ?? [],
+            'rating' => StudentRating::summary($candidate->id),
             'photo_url' => $profile?->photo_path ? "/api/v1/missions/$mission/applications/$student/profile/photo" : null,
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -81,11 +83,12 @@ class StudentProfileController extends Controller
         ]);
     }
 
-    private function response(StudentProfile $profile): JsonResponse
+    private function response(StudentProfile $profile, int $student): JsonResponse
     {
         return response()->json([
             ...$profile->only(['bio', 'skills']),
             'links' => $profile->links ?? [],
+            'rating' => StudentRating::summary($student),
             'complete' => filled($profile->bio) && filled($profile->skills),
             'photo_url' => $profile->photo_path ? '/api/v1/student/profile/photo?v='.hash('sha256', $profile->photo_path) : null,
         ])->header('Cache-Control', 'private, no-store');
