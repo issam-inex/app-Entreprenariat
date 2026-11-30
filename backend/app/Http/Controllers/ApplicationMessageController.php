@@ -14,7 +14,7 @@ class ApplicationMessageController extends Controller
     {
         $filters = $request->validate(['before' => 'sometimes|integer|min:1']);
         $thread = $this->thread($request, $mission, $student);
-        $messages = DB::table('application_messages')->where('mission_id', $mission)->where('student_id', $student)
+        $messages = DB::table('application_messages')->where('company_id', $thread['company_id'])->where('student_id', $student)
             ->when(isset($filters['before']), fn ($query) => $query->where('id', '<', $filters['before']))
             ->orderByDesc('id')->limit(51)->get(['id', 'sender_id', 'body', 'created_at']);
         $page = $messages->take(50);
@@ -27,7 +27,7 @@ class ApplicationMessageController extends Controller
                 'created_at' => Carbon::parse($message->created_at, 'UTC')->toISOString(),
             ])->values(),
             'before' => $messages->count() > 50 ? $page->last()->id : null,
-            'read_only' => $thread->archived_at !== null,
+            'read_only' => $thread['active_mission'] === null,
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -35,9 +35,10 @@ class ApplicationMessageController extends Controller
     {
         DB::transaction(function () use ($request, $mission, $student): void {
             $thread = $this->thread($request, $mission, $student, lock: true);
-            abort_if($thread->archived_at !== null, 409, 'Cette conversation est en lecture seule.');
+            abort_if($thread['active_mission'] === null, 409, 'Cette conversation est en lecture seule.');
             DB::table('application_messages')->insert([
-                'mission_id' => $mission,
+                'mission_id' => $thread['active_mission'],
+                'company_id' => $thread['company_id'],
                 'student_id' => $student,
                 'sender_id' => $request->user()->id,
                 'body' => $request->validated('body'),
@@ -48,7 +49,7 @@ class ApplicationMessageController extends Controller
         return response()->json((object) [], 201);
     }
 
-    private function thread(Request $request, int $mission, int $student, bool $lock = false): object
+    private function thread(Request $request, int $mission, int $student, bool $lock = false): array
     {
         $actor = $request->user();
         abort_unless(in_array($actor->role, ['company', 'student'], true) && $actor->hasVerifiedEmail(), 403);
@@ -62,6 +63,11 @@ class ApplicationMessageController extends Controller
             ->when($lock, fn ($query) => $query->lockForUpdate())->first(['archived_at']);
         abort_unless($record && DB::table('applications')->where('mission_id', $mission)->where('student_id', $student)->exists(), 404);
 
-        return $record;
+        $activeMission = $record->archived_at === null ? $mission : DB::table('missions as m')
+            ->join('applications as a', 'a.mission_id', '=', 'm.id')
+            ->where('m.company_id', $companyId)->where('a.student_id', $student)->whereNull('m.archived_at')
+            ->orderByDesc('m.id')->when($lock, fn ($query) => $query->lockForUpdate())->value('m.id');
+
+        return ['company_id' => $companyId, 'active_mission' => $activeMission];
     }
 }

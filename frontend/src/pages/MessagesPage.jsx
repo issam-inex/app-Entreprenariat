@@ -8,13 +8,21 @@ import { companyProfileHref, conversationHref } from '../navigation.js'
 export default function MessagesPage({ account, data }) {
   const [params, setParams] = useSearchParams()
   const company = account.role === 'company'
-  const conversations = data.applications.map(application => {
+  const grouped = new Map()
+  for (const application of data.applications) {
     const studentId = company ? application.studentId : account.id
+    const key = company ? studentId : application.companyId ?? application.missionId
+    const existing = grouped.get(key)
+    if (existing) {
+      existing.missionIds.push(application.missionId)
+      continue
+    }
     const mission = data.missions.find(item => item.id === application.missionId)
     const employer = data.companies?.find(item => item.id === application.companyId)
     const candidatePath = `missions/${application.missionId}/applications/${studentId}/profile`
-    return {
-      key: `${application.missionId}-${studentId}`,
+    grouped.set(key, {
+      key,
+      missionIds: [application.missionId],
       missionId: application.missionId,
       studentId,
       title: mission?.title ?? application.title,
@@ -23,9 +31,11 @@ export default function MessagesPage({ account, data }) {
       profileHref: company
         ? `#candidatures?mission=${application.missionId}&etudiant=${studentId}&retour=messages`
         : employer && companyProfileHref(employer.id),
-    }
-  })
-  const selected = conversations.find(item => item.key === `${params.get('mission')}-${params.get('etudiant')}`)
+    })
+  }
+  const conversations = [...grouped.values()]
+  const selected = conversations.find(item => String(item.studentId) === params.get('etudiant') &&
+    item.missionIds.some(id => String(id) === params.get('mission')))
 
   if (!account.email_verified_at || (company && account.status !== 'verified')) {
     return <Notice>Confirmez votre adresse e-mail{company && ' et faites vérifier votre entreprise'} pour utiliser la messagerie.</Notice>
@@ -39,7 +49,7 @@ export default function MessagesPage({ account, data }) {
         {conversations.map(item => <li key={item.key}>
           <ProfileAvatar name={item.name} photoUrl={item.photoUrl} href={item.profileHref} />
           <Button variant="ghost" href={conversationHref(item.missionId, item.studentId)} aria-current={selected === item ? 'true' : undefined}>
-            <strong>{item.name}</strong><small>{item.title}</small>
+            <strong>{item.name}</strong><small>{item.missionIds.length === 1 ? item.title : `${item.missionIds.length} projets liés`}</small>
           </Button>
         </li>)}
       </ul>

@@ -1,0 +1,38 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Mission;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ApplicationMessagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_two_projects_with_the_same_company_share_messages_even_after_withdrawal(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $company = User::factory()->create(['role' => 'company', 'status' => 'verified']);
+        $other = User::factory()->create(['role' => 'company', 'status' => 'verified']);
+        $mission = new Mission(['title' => 'Projet', 'description' => 'Description', 'duration' => 'Une semaine', 'skills' => 'Design']);
+        $mission->forceFill(['company_id' => $company->id, 'status' => 'published'])->save();
+        $second = $mission->replicate();
+        $second->save();
+        $unrelated = $mission->replicate()->forceFill(['company_id' => $other->id]);
+        $unrelated->save();
+        $this->actingAs($student);
+        foreach ([$mission, $second, $unrelated] as $project) {
+            $this->postJson("/api/v1/missions/{$project->id}/applications")->assertOk();
+        }
+        $firstPath = "/api/v1/missions/{$mission->id}/applications/{$student->id}/messages";
+        $secondPath = "/api/v1/missions/{$second->id}/applications/{$student->id}/messages";
+        $this->actingAs($company)->postJson($firstPath, ['body' => 'Bonjour'])->assertCreated();
+        $this->actingAs($student)->getJson($secondPath)->assertJsonPath('messages.0.body', 'Bonjour');
+        $this->getJson("/api/v1/missions/{$unrelated->id}/applications/{$student->id}/messages")->assertJsonCount(0, 'messages');
+        $this->deleteJson("/api/v1/missions/{$mission->id}/applications/me")->assertOk();
+        $this->getJson($firstPath)->assertNotFound();
+        $this->getJson($secondPath)->assertJsonPath('messages.0.body', 'Bonjour');
+    }
+}
