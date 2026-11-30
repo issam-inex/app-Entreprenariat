@@ -7,6 +7,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class ApplicationMessageController extends Controller
 {
@@ -16,7 +20,7 @@ class ApplicationMessageController extends Controller
         $thread = $this->thread($request, $mission, $student);
         $messages = DB::table('application_messages')->where('company_id', $thread['company_id'])->where('student_id', $student)
             ->when(isset($filters['before']), fn ($query) => $query->where('id', '<', $filters['before']))
-            ->orderByDesc('id')->limit(51)->get(['id', 'sender_id', 'body', 'created_at', 'read_at']);
+            ->orderByDesc('id')->limit(51)->get(['id', 'sender_id', 'body', 'created_at', 'read_at', 'attachment_name']);
         $page = $messages->take(50);
 
         return response()->json([
@@ -25,6 +29,7 @@ class ApplicationMessageController extends Controller
                 'mine' => (int) $message->sender_id === $request->user()->id,
                 'read' => $message->read_at !== null,
                 'body' => $message->body,
+                'attachment_name' => $message->attachment_name,
                 'created_at' => Carbon::parse($message->created_at, 'UTC')->toISOString(),
             ])->values(),
             'before' => $messages->count() > 50 ? $page->last()->id : null,
@@ -74,20 +79,50 @@ class ApplicationMessageController extends Controller
 
     public function store(SendApplicationMessage $request, int $mission, int $student): JsonResponse
     {
-        DB::transaction(function () use ($request, $mission, $student): void {
-            $thread = $this->thread($request, $mission, $student, lock: true);
-            abort_if($thread['active_mission'] === null, 409, 'Cette conversation est en lecture seule.');
-            DB::table('application_messages')->insert([
-                'mission_id' => $thread['active_mission'],
-                'company_id' => $thread['company_id'],
-                'student_id' => $student,
-                'sender_id' => $request->user()->id,
-                'body' => $request->validated('body'),
-                'created_at' => now('UTC')->toDateTimeString(),
-            ]);
-        });
+        $path = null;
+        try {
+            DB::transaction(function () use ($request, $mission, $student, &$path): void {
+                $thread = $this->thread($request, $mission, $student, lock: true);
+                abort_if($thread['active_mission'] === null, 409, 'Cette conversation est en lecture seule.');
+                $file = $request->file('attachment');
+                if ($file) {
+                    $path = $file->store('message-attachments', 'local');
+                    abort_unless($path, 503, 'Impossible d’enregistrer la pièce jointe.');
+                }
+                DB::table('application_messages')->insert([
+                    'mission_id' => $thread['active_mission'],
+                    'company_id' => $thread['company_id'],
+                    'student_id' => $student,
+                    'sender_id' => $request->user()->id,
+                    'body' => $request->validated('body') ?? '',
+                    'attachment_path' => $path,
+                    'attachment_name' => $file ? Str::limit($file->getClientOriginalName(), 245) : null,
+                    'created_at' => now('UTC')->toDateTimeString(),
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if ($path) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $exception;
+        }
 
         return response()->json((object) [], 201);
+    }
+
+    public function download(Request $request, int $mission, int $student, int $message): StreamedResponse
+    {
+        $thread = $this->thread($request, $mission, $student);
+        $path = DB::table('application_messages')->where('company_id', $thread['company_id'])
+            ->where('student_id', $student)->where('id', $message)->value('attachment_path');
+        $disk = Storage::disk('local');
+        abort_unless($path && $disk->exists($path), 404);
+
+        return $disk->download($path, 'message-'.$message.'.'.pathinfo($path, PATHINFO_EXTENSION), [
+            'Cache-Control' => 'private, no-store',
+            'Content-Type' => 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function thread(Request $request, int $mission, int $student, bool $lock = false): array

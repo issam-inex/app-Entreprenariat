@@ -58,6 +58,8 @@ Route::prefix('v1')->group(function (): void {
             ->whereNumber(['mission', 'student'])->middleware('throttle:30,1');
         Route::post('missions/{mission}/applications/{student}/messages/read', [ApplicationMessageController::class, 'markRead'])
             ->whereNumber(['mission', 'student'])->middleware('throttle:60,1');
+        Route::get('missions/{mission}/applications/{student}/messages/{message}/attachment', [ApplicationMessageController::class, 'download'])
+            ->whereNumber(['mission', 'student', 'message']);
         Route::patch('missions/{id}/applications/me', [MissionController::class, 'updateApplication'])->whereNumber('id');
         Route::delete('missions/{id}/applications/me', [MissionController::class, 'withdrawApplication'])->whereNumber('id');
         Route::get('company/verifications', [CompanyVerificationController::class, 'mine']);

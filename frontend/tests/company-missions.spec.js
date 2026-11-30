@@ -252,7 +252,11 @@ test('sépare les brouillons des candidatures et ouvre le formulaire de contact'
   const messages = []
   await page.route('**/api/v1/missions/2/applications/3/messages', route => {
     if (route.request().method() === 'POST') {
-      messages.unshift({ id: 1, mine: true, body: route.request().postDataJSON().body, created_at: '2026-11-30T11:00:00Z' })
+      const id = messages.length + 1
+      const isFile = route.request().headers()['content-type'].includes('multipart/form-data')
+      if (isFile) expect(route.request().postData()).toContain('filename="plan.pdf"')
+      messages.unshift({ id, mine: true, body: isFile ? '' : route.request().postDataJSON().body,
+        attachment_name: isFile ? 'plan.pdf' : null, created_at: '2026-11-30T11:00:00Z' })
       return route.fulfill({ status: 201, json: {} })
     }
     return route.fulfill({ json: { messages, before: null } })
@@ -262,6 +266,11 @@ test('sépare les brouillons des candidatures et ouvre le formulaire de contact'
   await page.getByRole('textbox', { name: 'Votre message' }).fill('Bonjour, êtes-vous disponible ?')
   await page.getByRole('button', { name: 'Envoyer', exact: true }).click()
   await expect(page.getByRole('log').getByText('Bonjour, êtes-vous disponible ?')).toBeVisible()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Joindre un fichier' }).click()
+  await (await chooser).setFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
+  await page.getByRole('button', { name: 'Envoyer', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Télécharger plan.pdf' })).toBeVisible()
   await page.getByRole('link', { name: 'Voir le profil de Étudiante test' }).click()
   await expect(page.getByText('Illustratrice')).toBeVisible()
   await page.getByRole('link', { name: 'Retour aux messages' }).click()

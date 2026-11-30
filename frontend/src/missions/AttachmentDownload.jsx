@@ -23,7 +23,7 @@ export default function AttachmentDownload({ path, label = 'Télécharger la pi�
     } catch (failure) {
       setError(failure.status === 401
         ? 'Reconnectez-vous pour télécharger la pièce jointe.'
-        : 'Impossible de télécharger la pièce jointe. Actualisez la mission pour vérifier son état.')
+        : 'Impossible de télécharger la pièce jointe. Actualisez la page pour réessayer.')
     } finally {
       setDownloading(false)
     }

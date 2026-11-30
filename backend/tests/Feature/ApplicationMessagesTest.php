@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Mission;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ApplicationMessagesTest extends TestCase
@@ -13,6 +15,7 @@ class ApplicationMessagesTest extends TestCase
 
     public function test_two_projects_with_the_same_company_share_messages_even_after_withdrawal(): void
     {
+        Storage::fake('local');
         $student = User::factory()->create(['role' => 'student']);
         $company = User::factory()->create(['role' => 'company', 'status' => 'verified']);
         $other = User::factory()->create(['role' => 'company', 'status' => 'verified']);
@@ -44,5 +47,13 @@ class ApplicationMessagesTest extends TestCase
         $this->deleteJson("/api/v1/missions/{$mission->id}/applications/me")->assertOk();
         $this->getJson($firstPath)->assertNotFound();
         $this->getJson($secondPath)->assertJsonPath('messages.0.body', 'Bonjour');
+        $file = UploadedFile::fake()->create('plan.pdf', 4, 'application/pdf');
+        $this->post($secondPath, ['attachment' => $file], ['Accept' => 'application/json'])->assertCreated();
+        $messageId = $this->getJson($secondPath)->assertJsonPath('messages.0.attachment_name', 'plan.pdf')
+            ->assertJsonMissingPath('messages.0.attachment_path')->json('messages.0.id');
+        $this->actingAs($company)->get("$secondPath/$messageId/attachment")->assertDownload("message-$messageId.pdf");
+        $this->actingAs($student)->getJson("/api/v1/missions/{$unrelated->id}/applications/{$student->id}/messages/$messageId/attachment")
+            ->assertNotFound();
+        Storage::disk('local')->assertExists('message-attachments/'.$file->hashName());
     }
 }

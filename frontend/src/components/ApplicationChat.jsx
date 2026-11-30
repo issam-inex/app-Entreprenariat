@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Paperclip } from 'lucide-react'
 import { Button, Notice, Skeleton } from './ui.jsx'
 import { request } from '../services/api.js'
+import AttachmentDownload from '../missions/AttachmentDownload.jsx'
 
 const clock = new Intl.DateTimeFormat('fr-MA', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Casablanca' })
 
@@ -10,9 +12,11 @@ export default function ApplicationChat({ missionId, studentId, participant, onC
   const cache = useQueryClient()
   const [before, setBefore] = useState(null)
   const [body, setBody] = useState('')
+  const [attachment, setAttachment] = useState(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const log = useRef(null)
+  const picker = useRef(null)
   const acknowledged = useRef(null)
   const [visible, setVisible] = useState(() => document.visibilityState === 'visible')
   const thread = useQuery({
@@ -47,18 +51,30 @@ export default function ApplicationChat({ missionId, studentId, participant, onC
 
   async function send(event) {
     event.preventDefault()
-    if (!body.trim() || sending) return
+    if ((!body.trim() && !attachment) || sending) return
     setSending(true)
     setError('')
     try {
-      await request(path, 'POST', { body: body.trim() })
+      let payload = { body: body.trim() }
+      if (attachment) {
+        payload = new FormData()
+        payload.set('attachment', attachment)
+        if (body.trim()) payload.set('body', body.trim())
+      }
+      await request(path, 'POST', payload)
       setBody('')
+      clearAttachment()
       await thread.refetch()
     } catch (failure) {
-      setError(failure.fields?.body?.[0] ?? failure.message)
+      setError(failure.fields?.attachment?.[0] ?? failure.fields?.body?.[0] ?? failure.message)
     } finally {
       setSending(false)
     }
+  }
+
+  function clearAttachment() {
+    setAttachment(null)
+    if (picker.current) picker.current.value = ''
   }
 
   return <section className="application-chat" aria-label={`Conversation avec ${participant}`}>
@@ -76,7 +92,9 @@ export default function ApplicationChat({ missionId, studentId, participant, onC
       <div ref={log} role="log" aria-label="Messages" className="application-chat-log" tabIndex={0}>
         {!thread.data.messages.length && <p className="empty">Aucun message pour le moment.</p>}
         {[...thread.data.messages].reverse().map(message => <article className="chat-message" data-mine={message.mine} key={message.id}>
-          <p>{message.body}</p>
+          {message.body && <p>{message.body}</p>}
+          {message.attachment_name && <AttachmentDownload path={`${path}/${message.id}/attachment`}
+            label={`Télécharger ${message.attachment_name}`} />}
           <small>{message.mine ? 'Vous' : participant} · <time dateTime={message.created_at}>{clock.format(new Date(message.created_at))}</time>
             {message.mine && <span className="message-receipt" data-read={message.read}>
               {' · '}<span aria-hidden="true">{message.read ? '✓✓' : '✓'}</span>{' '}{message.read ? 'Lu' : 'Envoyé'}
@@ -87,10 +105,29 @@ export default function ApplicationChat({ missionId, studentId, participant, onC
       {thread.data.read_only && <p className="empty">Conversation archivée, en lecture seule.</p>}
       {!thread.data.read_only && !before && <form className="auth-fields" onSubmit={send}>
         <label className="field">Votre message
-          <textarea rows={3} maxLength={2000} value={body} required disabled={sending} onChange={event => setBody(event.target.value)} />
+          <textarea rows={3} maxLength={2000} value={body} disabled={sending} onChange={event => setBody(event.target.value)} />
         </label>
+        <input type="file" ref={picker} hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx" onChange={event => {
+          const file = event.target.files[0]
+          if (!file) return
+          if (file.size > 2 * 1024 * 1024 || !/\.(pdf|png|jpe?g|webp|docx|xlsx|pptx)$/i.test(file.name)) {
+            setError(file.size > 2 * 1024 * 1024 ? 'La pièce jointe est limitée à 2 Mo.' : 'Format non accepté. Choisissez PDF, PNG, JPG, WebP, DOCX, XLSX ou PPTX.')
+            clearAttachment()
+            return
+          }
+          setError('')
+          setAttachment(file)
+        }} />
+        <div className="mission-edit-actions">
+          <Button variant="outline" disabled={sending} onClick={() => picker.current?.click()}>
+            <Paperclip size={16} aria-hidden="true" /> Joindre un fichier
+          </Button>
+          {attachment && <Button variant="ghost" disabled={sending} onClick={() => { clearAttachment(); setError('') }}>
+            Retirer {attachment.name}
+          </Button>}
+        </div>
         {error && <Notice tone="error">{error}</Notice>}
-        <div><Button type="submit" disabled={sending || !body.trim()}>Envoyer</Button></div>
+        <div><Button type="submit" disabled={sending || (!body.trim() && !attachment)}>Envoyer</Button></div>
       </form>}
     </>}
   </section>
