@@ -6,13 +6,13 @@ import { StudentRatingSummary } from '../components/StudentRating.jsx'
 
 const dateFormat = new Intl.DateTimeFormat('fr-MA', { dateStyle: 'long', timeZone: 'UTC' })
 
-export default function ApplicantProfile({ path, backHref, onBack }) {
+export default function ApplicantProfile({ path, backHref, backLabel, onBack }) {
   const query = useQuery({ queryKey: ['applicant-profile', path], queryFn: () => request(path), retry: false, gcTime: 0 })
   const profile = query.data
 
   return <div className="cards">
     <div><Button variant="outline" autoFocus href={backHref} onClick={backHref ? undefined : onBack}>
-      {backHref ? 'Retour aux missions en cours' : 'Retour aux candidatures'}
+      {backLabel ?? (backHref ? 'Retour aux missions en cours' : 'Retour aux candidatures')}
     </Button></div>
     {query.isPending && <Skeleton label="Chargement du profil…" />}
     {query.isError && <Notice tone="error">{query.error.message}</Notice>}

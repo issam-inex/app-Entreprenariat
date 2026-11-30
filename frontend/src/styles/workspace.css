@@ -43,6 +43,13 @@
 .chat-message[data-mine="true"] { justify-self: end; background: var(--blue-tint); }
 .chat-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-message small { color: var(--muted); }
+.messages-layout { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.messages-layout .application-chat { margin: 0; }
+.message-thread-list { margin: 0; padding: 0; list-style: none; }
+.message-thread-list li { display: flex; align-items: center; gap: 5px; }
+.message-thread-list li > a:last-child { flex: 1; min-width: 0; display: grid; justify-items: start; text-align: left; }
+.message-thread-list a[aria-current] { background: var(--blue-tint); color: var(--blue-dark); }
+@media (max-width: 1000px) { .messages-layout { grid-template-columns: 1fr; } }
 .workspace-title { margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .workspace-title h1 { margin: 5px 0 8px; font-size: clamp(1.8rem, 4vw, 2.75rem); }
 .workspace-title p { margin: 0; color: var(--muted); }

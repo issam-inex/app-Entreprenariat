@@ -1,4 +1,5 @@
 export const pages = {
+  messages: ['Messages', 'Retrouvez vos conversations liées aux candidatures.', '✉'],
   missionHistory: ['Historique des missions', 'Consultez les opérations enregistrées sur vos missions.', '◷'],
   studentProfile: ['Mon profil', 'Mettez à jour votre photo, vos compétences et vos liens professionnels.', '◉'],
   companyProfile: ['Profil entreprise', 'Présentez votre entreprise aux étudiants.', '◉'],
@@ -14,6 +15,7 @@ export const pages = {
 }
 
 export const pageHashes = {
+  messages: '#messages',
   missionHistory: '#historique-missions',
   studentProfile: '#mon-profil',
   companyProfile: '#profil-entreprise',
@@ -37,6 +39,10 @@ export function pageFromHash(pathname) {
 
 export function companyProfileHref(companyId) {
   return `#entreprises?profil=${companyId}`
+}
+
+export function conversationHref(missionId, studentId) {
+  return `#messages?mission=${missionId}&etudiant=${studentId}`
 }
 
 export function applicantProfileHref(missionId, studentId, fromWork = false) {

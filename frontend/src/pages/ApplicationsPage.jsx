@@ -2,14 +2,12 @@ import React, { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Badge, Button } from '../components/ui.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
-import { applicantProfileHref } from '../navigation.js'
+import { applicantProfileHref, conversationHref } from '../navigation.js'
 import { FormField, ValidatedForm } from '../components/ValidatedForm.jsx'
 import ApplicantProfile from './ApplicantProfile.jsx'
-import ApplicationChat from '../components/ApplicationChat.jsx'
 
 export default function ApplicationsPage({ data, busy, onContact, onAccept, onReject }) {
   const [contact, setContact] = useState(null)
-  const [chat, setChat] = useState(null)
   const [params, setParams] = useSearchParams()
   const missionId = params.get('mission')
   const studentId = params.get('etudiant')
@@ -17,8 +15,10 @@ export default function ApplicationsPage({ data, busy, onContact, onAccept, onRe
 
   if (/^\d+$/.test(missionId ?? '') && /^\d+$/.test(studentId ?? '')) {
     const fromWork = params.get('retour') === 'missions'
+    const fromMessages = params.get('retour') === 'messages'
     return <ApplicantProfile path={`missions/${missionId}/applications/${studentId}/profile`}
-      backHref={fromWork ? '#missions-en-cours' : undefined} onBack={() => setParams({})} />
+      backHref={fromMessages ? conversationHref(missionId, studentId) : fromWork ? '#missions-en-cours' : undefined}
+      backLabel={fromMessages ? 'Retour aux messages' : undefined} onBack={() => setParams({})} />
   }
   if (!missions.length) return <p className="panel empty">Aucune candidature reçue pour le moment.</p>
 
@@ -45,16 +45,9 @@ export default function ApplicationsPage({ data, busy, onContact, onAccept, onRe
             if (window.confirm(`Refuser la candidature de ${application.name} ?`)) onReject(mission.id, application.studentId)
           }}>Refuser la candidature</Button>
           </>}
-          <Button variant="outline" aria-expanded={chat === key} onClick={() => {
-            setChat(chat === key ? null : key)
-            setContact(null)
-          }}>Contacter</Button>
+          <Button variant="outline" href={conversationHref(mission.id, application.studentId)}>Contacter</Button>
           <Button variant="outline" disabled={busy} aria-expanded={contact === key}
-            onClick={() => {
-              setContact(contact === key ? null : key)
-              setChat(null)
-            }}>Contacter par e-mail</Button>
-          {chat === key && <ApplicationChat missionId={mission.id} studentId={application.studentId} participant={application.name} onClose={() => setChat(null)} />}
+            onClick={() => setContact(contact === key ? null : key)}>Contacter par e-mail</Button>
           {application.message && <p className="application-message mission-description">{application.message}</p>}
           {contact === key && <ValidatedForm className="application-message" onSubmit={async (event, showErrors) => {
             event.preventDefault()

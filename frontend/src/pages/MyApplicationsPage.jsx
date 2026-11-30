@@ -1,15 +1,13 @@
 import React, { useState } from 'react'
 import { Badge, Button } from '../components/ui.jsx'
 import ProfileAvatar from '../components/ProfileAvatar.jsx'
-import { companyProfileHref } from '../navigation.js'
+import { companyProfileHref, conversationHref } from '../navigation.js'
 import { FormField, ValidatedForm } from '../components/ValidatedForm.jsx'
 import StatusFilter from '../missions/StatusFilter.jsx'
-import ApplicationChat from '../components/ApplicationChat.jsx'
 
 export default function MyApplicationsPage({ applications, companies = [], studentId, busy, canEdit, onSave, onWithdraw }) {
   const [editing, setEditing] = useState(null)
   const [status, setStatus] = useState('')
-  const [chat, setChat] = useState(null)
   const filteredApplications = applications.filter(application => !status || (application.status ?? 'submitted') === status)
 
   if (!applications.length) return <div className="panel">
@@ -35,11 +33,8 @@ export default function MyApplicationsPage({ applications, companies = [], stude
         {{ accepted: 'Acceptée', not_selected: 'Non retenue', rejected: 'Refusée' }[application.status] ?? 'Envoyée'}
       </Badge>
       <div className="form-actions">
-        <Button variant="outline" disabled={!canEdit} aria-expanded={chat === application.missionId}
-          onClick={() => setChat(chat === application.missionId ? null : application.missionId)}>Messagerie</Button>
+        {canEdit && <Button variant="outline" href={conversationHref(application.missionId, studentId)}>Messagerie</Button>}
       </div>
-      {chat === application.missionId && <ApplicationChat missionId={application.missionId} studentId={studentId}
-        participant={application.company ?? 'l’entreprise'} onClose={() => setChat(null)} />}
       {editing === application.missionId ? (
         <ValidatedForm onSubmit={async (event, showErrors) => {
           event.preventDefault()

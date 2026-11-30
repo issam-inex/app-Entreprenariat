@@ -1,12 +1,12 @@
 import React from 'react'
-import { BadgeCheck, BriefcaseBusiness, ClipboardCheck, FilePlus, History, Inbox, LogOut, UserRound } from 'lucide-react'
+import { BadgeCheck, BriefcaseBusiness, ClipboardCheck, FilePlus, History, Inbox, LogOut, MessageSquare, UserRound } from 'lucide-react'
 import Brand from './Brand.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import ProfileAvatar from './ProfileAvatar.jsx'
 import { Badge, Button, SkipLink } from './ui.jsx'
 import { pages } from '../navigation.js'
 
-const icons = { admin: ClipboardCheck, verification: BadgeCheck, publish: FilePlus, applications: Inbox, myApplications: Inbox, missions: BriefcaseBusiness, companyMissions: BriefcaseBusiness, companies: BriefcaseBusiness, missionWork: ClipboardCheck, studentProfile: UserRound, companyProfile: BriefcaseBusiness, missionHistory: History }
+const icons = { admin: ClipboardCheck, verification: BadgeCheck, publish: FilePlus, applications: Inbox, myApplications: Inbox, missions: BriefcaseBusiness, companyMissions: BriefcaseBusiness, companies: BriefcaseBusiness, missionWork: ClipboardCheck, studentProfile: UserRound, companyProfile: BriefcaseBusiness, missionHistory: History, messages: MessageSquare }
 
 export default function WorkspaceLayout({ account, photoUrl, page, allowedPages, busy, onLogout, onNavigate, children }) {
   const company = account.role === 'company'

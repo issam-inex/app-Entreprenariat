@@ -11,6 +11,7 @@ import CompanyMissionsPage from './pages/CompanyMissionsPage.jsx'
 import MyApplicationsPage from './pages/MyApplicationsPage.jsx'
 import MissionWorkPage from './pages/MissionWorkPage.jsx'
 import MissionHistoryPage from './pages/MissionHistoryPage.jsx'
+import MessagesPage from './pages/MessagesPage.jsx'
 import MissionForm from './missions/MissionForm.jsx'
 import { emptyMission, fields } from './missions/missionFields.js'
 import { pageFromHash, pageHashes } from './navigation.js'
@@ -37,7 +38,7 @@ export default function App() {
   const company = account?.role === 'company'
   const admin = account?.role === 'admin'
   const defaultPage = admin ? 'admin' : company ? 'verification' : 'missions'
-  const allowedPages = admin ? ['admin'] : company ? ['verification', 'publish', 'companyMissions', 'applications', 'missionWork', 'missionHistory', 'companyProfile'] : ['missions', 'companies', 'myApplications', 'missionWork', 'studentProfile']
+  const allowedPages = admin ? ['admin'] : company ? ['verification', 'publish', 'companyMissions', 'applications', 'messages', 'missionWork', 'missionHistory', 'companyProfile'] : ['missions', 'companies', 'myApplications', 'messages', 'missionWork', 'studentProfile']
   const allowed = allowedPages.includes(page)
   const profileKey = ['student-profile', account?.id]
   const profileQuery = useQuery({
@@ -57,7 +58,7 @@ export default function App() {
   const missionQuery = useQuery({
     queryKey: ['missions', account?.id],
     queryFn: () => request('missions'),
-    enabled: Boolean(account && allowed && ['publish', 'companyMissions', 'applications', 'missions', 'companies', 'myApplications'].includes(page)),
+    enabled: Boolean(account && allowed && ['publish', 'companyMissions', 'applications', 'missions', 'companies', 'myApplications', 'messages'].includes(page)),
     retry: false,
   })
   const { data } = missionQuery
@@ -263,7 +264,8 @@ export default function App() {
           onSubmit={submitMission} onChange={editing ? setEditing : setForm} onCancel={() => editMission(null)} />
       )}
 
-      {!data && !error && ['applications', 'companyMissions', 'missions', 'companies', 'myApplications'].includes(page) && <Skeleton label="Chargement des missions…" />}
+      {!data && !error && ['applications', 'companyMissions', 'missions', 'companies', 'myApplications', 'messages'].includes(page) && <Skeleton label="Chargement des missions…" />}
+      {data && page === 'messages' && <MessagesPage account={account} data={data} />}
       {data && page === 'missions' && <MissionsPage data={data} busy={busy} canApply={Boolean(account.email_verified_at)}
         onApply={applyToMission} />}
       {data && page === 'companies' && <CompaniesPage data={data} busy={busy} canApply={Boolean(account.email_verified_at)}
