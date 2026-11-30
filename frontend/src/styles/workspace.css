@@ -36,6 +36,13 @@
 .rating-choice:focus-within { outline: 2px solid var(--blue); border-radius: 6px; }
 .rating-choice span { color: var(--gray); font-size: 1.65rem; }
 .rating-choice span[data-filled="true"] { color: var(--warning); }
+.application-chat { width: 100%; min-width: 0; padding: 16px; margin-block: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.application-chat h3 { margin: 0; }
+.application-chat-log { max-height: 320px; overflow-y: auto; display: grid; align-content: start; gap: 12px; padding: 12px; margin-block: 12px; border-radius: var(--radius); background: var(--background); }
+.chat-message { justify-self: start; max-width: 85%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.chat-message[data-mine="true"] { justify-self: end; background: var(--blue-tint); }
+.chat-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-message small { color: var(--muted); }
 .workspace-title { margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .workspace-title h1 { margin: 5px 0 8px; font-size: clamp(1.8rem, 4vw, 2.75rem); }
 .workspace-title p { margin: 0; color: var(--muted); }

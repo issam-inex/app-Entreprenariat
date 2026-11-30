@@ -46,6 +46,8 @@ Le premier incrément expose une inscription commune `POST /auth/register` avec 
 
 ## Missions, candidatures et livrables
 
+`GET /missions/{mission}/applications/{student}/messages` retourne les 50 derniers messages de la candidature, un curseur `before` pour les précédents et `read_only` pour les missions archivées. `POST` au même chemin enregistre `body` (2 000 caractères maximum). Seuls le candidat et l’entreprise propriétaire vérifiée peuvent lire et écrire, avec e-mail confirmé. Une candidature retirée supprime sa conversation.
+
 `PUT /missions/{id}/student-rating` permet à l’entreprise propriétaire vérifiée de donner une note entière de 1 à 5 à l’étudiant retenu après la fin de la mission. Une entreprise compte pour un avis par étudiant. La note peut être mise à jour depuis une mission terminée active. Les profils étudiant et candidat exposent `rating.average` et `rating.count`.
 
 `GET /missions/history` retourne 20 événements par page pour l’entreprise titulaire, du plus récent au plus ancien. Chaque entrée comporte l’action, le titre de la mission au moment de l’action, le rôle de l’auteur et la date UTC. Le journal démarre au déploiement. La suppression d’une mission terminée est un archivage côté entreprise. La suppression d’une mission sans candidature retire la mission et ses pièces jointes. Les deux opérations restent dans le journal.

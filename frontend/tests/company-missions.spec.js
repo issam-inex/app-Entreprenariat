@@ -217,7 +217,19 @@ test('sépare les brouillons des candidatures et ouvre le formulaire de contact'
   await expect(page.getByText('Membre de StageLik depuis le 15 janvier 2026')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', 'https://example.test')
   await page.getByRole('button', { name: 'Retour aux candidatures' }).click()
-  await expect(page.getByRole('button', { name: 'Contacter', exact: true })).toBeDisabled()
+  const messages = []
+  await page.route('**/api/v1/missions/2/applications/3/messages', route => {
+    if (route.request().method() === 'POST') {
+      messages.unshift({ id: 1, mine: true, body: route.request().postDataJSON().body, created_at: '2026-11-30T11:00:00Z' })
+      return route.fulfill({ status: 201, json: {} })
+    }
+    return route.fulfill({ json: { messages, before: null } })
+  })
+  await page.getByRole('button', { name: 'Contacter', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Votre message' }).fill('Bonjour, êtes-vous disponible ?')
+  await page.getByRole('button', { name: 'Envoyer', exact: true }).click()
+  await expect(page.getByRole('log').getByText('Bonjour, êtes-vous disponible ?')).toBeVisible()
+  await page.getByRole('button', { name: 'Fermer la messagerie' }).click()
   await page.getByRole('button', { name: 'Contacter par e-mail' }).click()
   await expect(page.getByRole('textbox', { name: 'Message pour Étudiante test' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Envoyer par e-mail' })).toBeVisible()

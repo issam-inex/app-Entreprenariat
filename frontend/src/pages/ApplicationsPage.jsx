@@ -5,9 +5,11 @@ import ProfileAvatar from '../components/ProfileAvatar.jsx'
 import { applicantProfileHref } from '../navigation.js'
 import { FormField, ValidatedForm } from '../components/ValidatedForm.jsx'
 import ApplicantProfile from './ApplicantProfile.jsx'
+import ApplicationChat from '../components/ApplicationChat.jsx'
 
 export default function ApplicationsPage({ data, busy, onContact, onAccept, onReject }) {
   const [contact, setContact] = useState(null)
+  const [chat, setChat] = useState(null)
   const [params, setParams] = useSearchParams()
   const missionId = params.get('mission')
   const studentId = params.get('etudiant')
@@ -43,9 +45,16 @@ export default function ApplicationsPage({ data, busy, onContact, onAccept, onRe
             if (window.confirm(`Refuser la candidature de ${application.name} ?`)) onReject(mission.id, application.studentId)
           }}>Refuser la candidature</Button>
           </>}
-          <Button variant="outline" disabled title="Messagerie StageLik à venir">Contacter</Button>
+          <Button variant="outline" aria-expanded={chat === key} onClick={() => {
+            setChat(chat === key ? null : key)
+            setContact(null)
+          }}>Contacter</Button>
           <Button variant="outline" disabled={busy} aria-expanded={contact === key}
-            onClick={() => setContact(contact === key ? null : key)}>Contacter par e-mail</Button>
+            onClick={() => {
+              setContact(contact === key ? null : key)
+              setChat(null)
+            }}>Contacter par e-mail</Button>
+          {chat === key && <ApplicationChat missionId={mission.id} studentId={application.studentId} participant={application.name} onClose={() => setChat(null)} />}
           {application.message && <p className="application-message mission-description">{application.message}</p>}
           {contact === key && <ValidatedForm className="application-message" onSubmit={async (event, showErrors) => {
             event.preventDefault()

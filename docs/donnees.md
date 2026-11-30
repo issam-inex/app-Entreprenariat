@@ -35,6 +35,7 @@ erDiagram
 | `mission_attachments` | Mission, nom d’origine affiché, clé de stockage privé unique. Jusqu’à trois documents fournis par l’entreprise. |
 | `student_profiles` | Profil lié au compte étudiant, bio, compétences, liens professionnels et clé de photo privée. |
 | `student_ratings` | Une note de 1 à 5 par paire étudiant–entreprise. |
+| `application_messages` | Messages privés liés à une candidature, auteur, texte et date UTC. La suppression de la candidature supprime ses messages. |
 | `company_profiles` | Profil de présentation lié au compte entreprise, ville, secteur, description, site web et clé de photo privée. Séparé du dossier légal. |
 
 Le champ nullable `applications.rejected_at` conserve un refus explicite de l’entreprise, indépendamment de l’attribution de la mission.

@@ -171,6 +171,17 @@ class CompanyVerificationTest extends TestCase
         $this->actingAs($student)->postJson("/api/v1/missions/{$mission}/applications")->assertOk();
         $this->postJson("/api/v1/missions/{$mission}/applications")->assertOk();
         $this->assertDatabaseCount('applications', 1);
+        $thread = "/api/v1/missions/$mission/applications/{$student->id}/messages";
+        $this->getJson($thread)->assertJsonCount(0, 'messages');
+        $this->actingAs($other)->getJson($thread)->assertNotFound();
+        $this->postJson($thread, ['body' => 'Message interdit'])->assertNotFound();
+        $this->actingAs($company->fresh())->postJson($thread, ['body' => ' '])->assertUnprocessable();
+        $this->postJson($thread, ['body' => 'Bonjour, êtes-vous disponible ?'])->assertCreated();
+        $this->actingAs($student)->getJson($thread)->assertJsonPath('messages.0.mine', false)
+            ->assertJsonPath('messages.0.body', 'Bonjour, êtes-vous disponible ?')->assertJsonMissingPath('messages.0.sender_id');
+        $this->postJson($thread, ['body' => 'Oui, je suis disponible.'])->assertCreated();
+        $this->actingAs($company->fresh())->getJson($thread)->assertJsonPath('messages.0.body', 'Oui, je suis disponible.')
+            ->assertJsonPath('messages.1.mine', true);
         $this->actingAs($company->fresh())->getJson('/api/v1/missions')
             ->assertJsonPath('applications.0.contact_email', null);
         $sharing = "/api/v1/missions/{$mission}/applications/me";
@@ -296,6 +307,8 @@ class CompanyVerificationTest extends TestCase
         $this->getJson($work)->assertJsonCount(0, 'missions');
         $this->getJson($history)->assertOk()->assertJsonPath('data.0.action', 'archived')
             ->assertJsonPath('data.1.action', 'completed');
+        $this->getJson($thread)->assertJsonPath('read_only', true);
+        $this->postJson($thread, ['body' => 'Conversation fermée'])->assertConflict();
         $this->actingAs($student)->getJson($work)->assertJsonPath('missions.0.id', $mission);
         $this->actingAs($admin)->postJson($decision, ['status' => 'rejected', 'expected_status' => 'pending', 'reason' => 'Dossier périmé'])->assertConflict();
         $this->postJson($decision, ['status' => 'rejected', 'expected_status' => 'verified', 'reason' => 'Dossier à réexaminer'])->assertCreated();
