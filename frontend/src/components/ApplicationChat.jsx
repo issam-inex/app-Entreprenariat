@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Notice, Skeleton } from './ui.jsx'
 import { request } from '../services/api.js'
 
@@ -7,11 +7,14 @@ const clock = new Intl.DateTimeFormat('fr-MA', { dateStyle: 'short', timeStyle: 
 
 export default function ApplicationChat({ missionId, studentId, participant, onClose }) {
   const path = `missions/${missionId}/applications/${studentId}/messages`
+  const cache = useQueryClient()
   const [before, setBefore] = useState(null)
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const log = useRef(null)
+  const acknowledged = useRef(null)
+  const [visible, setVisible] = useState(() => document.visibilityState === 'visible')
   const thread = useQuery({
     queryKey: ['application-messages', missionId, studentId, before],
     queryFn: () => request(before ? `${path}?before=${before}` : path),
@@ -20,6 +23,23 @@ export default function ApplicationChat({ missionId, studentId, participant, onC
     retry: false,
   })
   const newest = thread.data?.messages[0]?.id
+  const unread = thread.data?.messages.find(message => !message.mine && message.read === false)?.id
+
+  useEffect(() => {
+    const updateVisibility = () => setVisible(document.visibilityState === 'visible')
+    document.addEventListener('visibilitychange', updateVisibility)
+    return () => document.removeEventListener('visibilitychange', updateVisibility)
+  }, [])
+
+  useEffect(() => {
+    if (before || !visible || !unread || acknowledged.current === unread) return
+    acknowledged.current = unread
+    request(`${path}/read`, 'POST', { through_id: unread })
+      .then(() => cache.invalidateQueries({ queryKey: ['message-unread'] }))
+      .catch(() => {
+        if (acknowledged.current === unread) acknowledged.current = null
+      })
+  }, [before, cache, path, thread.dataUpdatedAt, unread, visible])
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
@@ -57,7 +77,11 @@ export default function ApplicationChat({ missionId, studentId, participant, onC
         {!thread.data.messages.length && <p className="empty">Aucun message pour le moment.</p>}
         {[...thread.data.messages].reverse().map(message => <article className="chat-message" data-mine={message.mine} key={message.id}>
           <p>{message.body}</p>
-          <small>{message.mine ? 'Vous' : participant} · <time dateTime={message.created_at}>{clock.format(new Date(message.created_at))}</time></small>
+          <small>{message.mine ? 'Vous' : participant} · <time dateTime={message.created_at}>{clock.format(new Date(message.created_at))}</time>
+            {message.mine && <span className="message-receipt" data-read={message.read}>
+              {' · '}<span aria-hidden="true">{message.read ? '✓✓' : '✓'}</span>{' '}{message.read ? 'Lu' : 'Envoyé'}
+            </span>}
+          </small>
         </article>)}
       </div>
       {thread.data.read_only && <p className="empty">Conversation archivée, en lecture seule.</p>}

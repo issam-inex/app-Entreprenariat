@@ -16,19 +16,60 @@ class ApplicationMessageController extends Controller
         $thread = $this->thread($request, $mission, $student);
         $messages = DB::table('application_messages')->where('company_id', $thread['company_id'])->where('student_id', $student)
             ->when(isset($filters['before']), fn ($query) => $query->where('id', '<', $filters['before']))
-            ->orderByDesc('id')->limit(51)->get(['id', 'sender_id', 'body', 'created_at']);
+            ->orderByDesc('id')->limit(51)->get(['id', 'sender_id', 'body', 'created_at', 'read_at']);
         $page = $messages->take(50);
 
         return response()->json([
             'messages' => $page->map(fn ($message) => [
                 'id' => $message->id,
                 'mine' => (int) $message->sender_id === $request->user()->id,
+                'read' => $message->read_at !== null,
                 'body' => $message->body,
                 'created_at' => Carbon::parse($message->created_at, 'UTC')->toISOString(),
             ])->values(),
             'before' => $messages->count() > 50 ? $page->last()->id : null,
             'read_only' => $thread['active_mission'] === null,
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function unread(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        $company = $actor->role === 'company';
+        abort_unless(in_array($actor->role, ['company', 'student'], true) && $actor->hasVerifiedEmail()
+            && (! $company || $actor->status === 'verified'), 403);
+        $owner = $company ? 'message.company_id' : 'message.student_id';
+        $peer = $company ? 'message.student_id' : 'message.company_id';
+        $counts = DB::table('application_messages as message')->join('users as employer', 'employer.id', '=', 'message.company_id')
+            ->where('employer.status', 'verified')->whereNull('employer.deleted_at')->whereNotNull('employer.email_verified_at')
+            ->where($owner, $actor->id)->where('message.sender_id', '!=', $actor->id)
+            ->whereNull('message.read_at')
+            ->whereExists(function ($query) use ($company): void {
+                $query->from('applications as a')->join('missions as m', 'm.id', '=', 'a.mission_id')
+                    ->whereColumn('a.student_id', 'message.student_id')->whereColumn('m.company_id', 'message.company_id')
+                    ->when($company, fn ($query) => $query->whereNull('m.archived_at'));
+            })
+            ->groupBy($peer)->selectRaw("$peer as peer_id, COUNT(*) as unread_count")->get();
+
+        return response()->json([
+            'total' => (int) $counts->sum('unread_count'),
+            'conversations' => $counts->map(fn ($row) => ['peer_id' => (int) $row->peer_id, 'count' => (int) $row->unread_count]),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function markRead(Request $request, int $mission, int $student): JsonResponse
+    {
+        $input = $request->validate(['through_id' => 'required|integer|min:1']);
+        DB::transaction(function () use ($request, $mission, $student, $input): void {
+            $thread = $this->thread($request, $mission, $student, lock: true);
+            $incoming = DB::table('application_messages')->where('company_id', $thread['company_id'])
+                ->where('student_id', $student)->where('sender_id', '!=', $request->user()->id);
+            abort_unless((clone $incoming)->where('id', $input['through_id'])->exists(), 404);
+            $incoming->whereNull('read_at')->where('id', '<=', $input['through_id'])
+                ->update(['read_at' => now('UTC')->toDateTimeString()]);
+        });
+
+        return response()->json((object) []);
     }
 
     public function store(SendApplicationMessage $request, int $mission, int $student): JsonResponse

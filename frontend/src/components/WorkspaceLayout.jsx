@@ -8,7 +8,7 @@ import { pages } from '../navigation.js'
 
 const icons = { admin: ClipboardCheck, verification: BadgeCheck, publish: FilePlus, applications: Inbox, myApplications: Inbox, missions: BriefcaseBusiness, companyMissions: BriefcaseBusiness, companies: BriefcaseBusiness, missionWork: ClipboardCheck, studentProfile: UserRound, companyProfile: BriefcaseBusiness, missionHistory: History, messages: MessageSquare }
 
-export default function WorkspaceLayout({ account, photoUrl, page, allowedPages, busy, onLogout, onNavigate, children }) {
+export default function WorkspaceLayout({ account, photoUrl, unreadMessages, page, allowedPages, busy, onLogout, onNavigate, children }) {
   const company = account.role === 'company'
   const roleLabel = { student: 'étudiant', company: 'entreprise', admin: 'administration' }[account.role]
   const [title, description] = pages[page]
@@ -43,6 +43,8 @@ export default function WorkspaceLayout({ account, photoUrl, page, allowedPages,
               return (
               <button key={item} className="nav-item" aria-current={page === item ? 'page' : undefined} onClick={() => onNavigate(item)}>
                 {Icon && <Icon size={17} aria-hidden="true" />}{pages[item][0]}
+                {item === 'messages' && unreadMessages > 0 && <span className="message-unread" role="img"
+                  aria-label={unreadMessages === 1 ? '1 message non lu' : `${unreadMessages} messages non lus`}>{unreadMessages}</span>}
               </button>
               )
             })}

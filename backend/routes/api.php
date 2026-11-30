@@ -31,6 +31,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('missions', [MissionController::class, 'index']);
         Route::get('missions/work', [MissionWorkController::class, 'index']);
         Route::get('missions/history', [MissionController::class, 'history']);
+        Route::get('messages/unread', [ApplicationMessageController::class, 'unread'])->middleware('throttle:120,1');
         Route::get('missions/{mission}/attachments/{attachment}', MissionAttachmentController::class)->whereNumber(['mission', 'attachment']);
         Route::post('missions/{id}/delivery', [MissionWorkController::class, 'submit'])->whereNumber('id');
         Route::get('missions/{id}/delivery/attachment', [MissionWorkController::class, 'download'])->whereNumber('id');
@@ -55,6 +56,8 @@ Route::prefix('v1')->group(function (): void {
             ->whereNumber(['mission', 'student'])->middleware('throttle:120,1');
         Route::post('missions/{mission}/applications/{student}/messages', [ApplicationMessageController::class, 'store'])
             ->whereNumber(['mission', 'student'])->middleware('throttle:30,1');
+        Route::post('missions/{mission}/applications/{student}/messages/read', [ApplicationMessageController::class, 'markRead'])
+            ->whereNumber(['mission', 'student'])->middleware('throttle:60,1');
         Route::patch('missions/{id}/applications/me', [MissionController::class, 'updateApplication'])->whereNumber('id');
         Route::delete('missions/{id}/applications/me', [MissionController::class, 'withdrawApplication'])->whereNumber('id');
         Route::get('company/verifications', [CompanyVerificationController::class, 'mine']);

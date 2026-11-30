@@ -55,6 +55,13 @@ export default function App() {
     retry: false,
   })
   const photoUrl = company ? companyProfileQuery.data?.photo_url : profile?.photo_url
+  const unread = useQuery({
+    queryKey: ['message-unread', account?.id],
+    queryFn: () => request('messages/unread'),
+    enabled: Boolean(account?.email_verified_at && (account.role === 'student' || (company && account.status === 'verified'))),
+    refetchInterval: 5000,
+    retry: false,
+  }).data
   const missionQuery = useQuery({
     queryKey: ['missions', account?.id],
     queryFn: () => request('missions'),
@@ -227,7 +234,8 @@ export default function App() {
   }} />
 
   return (
-    <WorkspaceLayout account={account} photoUrl={photoUrl} page={page} allowedPages={allowedPages} busy={busy} onLogout={logout} onNavigate={navigate}>
+    <WorkspaceLayout account={account} photoUrl={photoUrl} unreadMessages={unread?.total}
+      page={page} allowedPages={allowedPages} busy={busy} onLogout={logout} onNavigate={navigate}>
       {notice && <Notice tone={error ? 'error' : 'success'}>{notice}</Notice>}
       {profile?.complete === false && page !== 'studentProfile' && <Notice>
         <div className="student-profile-reminder">
@@ -265,7 +273,7 @@ export default function App() {
       )}
 
       {!data && !error && ['applications', 'companyMissions', 'missions', 'companies', 'myApplications', 'messages'].includes(page) && <Skeleton label="Chargement des missions…" />}
-      {data && page === 'messages' && <MessagesPage account={account} data={data} />}
+      {data && page === 'messages' && <MessagesPage account={account} data={data} unread={unread?.conversations} />}
       {data && page === 'missions' && <MissionsPage data={data} busy={busy} canApply={Boolean(account.email_verified_at)}
         onApply={applyToMission} />}
       {data && page === 'companies' && <CompaniesPage data={data} busy={busy} canApply={Boolean(account.email_verified_at)}

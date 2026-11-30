@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('deux projets pour le même candidat ouvrent une seule conversation', async ({ page }) => {
+  let read = false
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
     account: { id: 1, name: 'Beta', role: 'company', status: 'verified', email_verified_at: '2026-01-01' },
   } }))
@@ -9,12 +10,26 @@ test('deux projets pour le même candidat ouvrent une seule conversation', async
     applications: [{ missionId: 12, studentId: 3, name: 'Issam' }, { missionId: 13, studentId: 3, name: 'Issam' }],
   } }))
   await page.route('**/api/v1/missions/12/applications/3/messages', route => route.fulfill({ json: {
-    messages: [{ id: 1, body: 'Bonjour', mine: true, created_at: '2026-11-30T11:00:00Z' }], before: null, read_only: false,
+    messages: [{ id: 2, body: 'Réponse', mine: false, read, created_at: '2026-11-30T11:01:00Z' },
+      { id: 1, body: 'Bonjour', mine: true, read: true, created_at: '2026-11-30T11:00:00Z' }], before: null, read_only: false,
   } }))
+  await page.route('**/api/v1/messages/unread', route => route.fulfill({ json: {
+    total: read ? 0 : 1, conversations: read ? [] : [{ peer_id: 3, count: 1 }],
+  } }))
+  await page.route('**/sanctum/csrf-cookie', route => route.fulfill({ status: 204 }))
+  await page.route('**/api/v1/missions/12/applications/3/messages/read', route => {
+    expect(route.request().postDataJSON()).toEqual({ through_id: 2 })
+    read = true
+    return route.fulfill({ json: {} })
+  })
+  await page.goto('/#messages')
+  await expect(page.getByLabel('1 message non lu')).toHaveCount(2)
   await page.goto('/#messages?mission=13&etudiant=3')
   await expect(page.getByRole('region', { name: 'Conversations', exact: true }).getByRole('listitem')).toHaveCount(1)
   await expect(page.getByText('2 projets liés')).toBeVisible()
   await expect(page.getByRole('log').getByText('Bonjour')).toBeVisible()
+  await expect(page.getByRole('log').getByText('Lu', { exact: false })).toBeVisible()
+  await expect(page.getByLabel('1 message non lu')).toHaveCount(0)
 })
 
 test('archive une mission terminée et affiche son historique', async ({ page }) => {

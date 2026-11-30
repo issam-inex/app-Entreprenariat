@@ -29,7 +29,17 @@ class ApplicationMessagesTest extends TestCase
         $firstPath = "/api/v1/missions/{$mission->id}/applications/{$student->id}/messages";
         $secondPath = "/api/v1/missions/{$second->id}/applications/{$student->id}/messages";
         $this->actingAs($company)->postJson($firstPath, ['body' => 'Bonjour'])->assertCreated();
-        $this->actingAs($student)->getJson($secondPath)->assertJsonPath('messages.0.body', 'Bonjour');
+        $unread = '/api/v1/messages/unread';
+        $this->getJson($unread)->assertJsonPath('total', 0);
+        $message = $this->actingAs($student)->getJson($secondPath)->assertJsonPath('messages.0.body', 'Bonjour')
+            ->assertJsonPath('messages.0.read', false)->json('messages.0.id');
+        $this->getJson($unread)->assertJsonPath('total', 1)
+            ->assertJsonPath('conversations.0.peer_id', $company->id)->assertJsonPath('conversations.0.count', 1);
+        $this->actingAs($company)->postJson("$firstPath/read", ['through_id' => $message])->assertNotFound();
+        $this->actingAs($student)->postJson("$secondPath/read", ['through_id' => $message])->assertOk();
+        $this->getJson($unread)->assertJsonPath('total', 0);
+        $this->actingAs($company)->getJson($firstPath)->assertJsonPath('messages.0.read', true);
+        $this->actingAs($student);
         $this->getJson("/api/v1/missions/{$unrelated->id}/applications/{$student->id}/messages")->assertJsonCount(0, 'messages');
         $this->deleteJson("/api/v1/missions/{$mission->id}/applications/me")->assertOk();
         $this->getJson($firstPath)->assertNotFound();

@@ -46,6 +46,8 @@ Le premier incrément expose une inscription commune `POST /auth/register` avec 
 
 ## Missions, candidatures et livrables
 
+`GET /messages/unread` retourne le total et les compteurs par interlocuteur pour les conversations accessibles. Les messages exposent `read`. `POST /missions/{mission}/applications/{student}/messages/read` enregistre la lecture des messages reçus jusqu’à `through_id`, sans marquer ceux de l’expéditeur.
+
 `GET /missions/{mission}/applications/{student}/messages` retourne les 50 derniers messages entre l’entreprise et l’étudiant, toutes leurs missions confondues, ainsi qu’un curseur `before`. Une candidature existante permet d’accéder à la conversation. `POST` au même chemin enregistre `body` (2 000 caractères maximum) si au moins une des candidatures concerne une mission non archivée. Seuls le candidat et l’entreprise propriétaire vérifiée y ont accès, avec e-mail confirmé. Les messages précédents sont conservés lorsque l’une des candidatures est retirée.
 
 `PUT /missions/{id}/student-rating` permet à l’entreprise propriétaire vérifiée de donner une note entière de 1 à 5 à l’étudiant retenu après la fin de la mission. Une entreprise compte pour un avis par étudiant. La note peut être mise à jour depuis une mission terminée active. Les profils étudiant et candidat exposent `rating.average` et `rating.count`.
