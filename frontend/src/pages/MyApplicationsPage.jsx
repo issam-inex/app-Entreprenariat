@@ -32,9 +32,9 @@ export default function MyApplicationsPage({ applications, companies = [], stude
       <Badge tone={application.status === 'accepted' ? 'success' : 'neutral'}>
         {{ accepted: 'Acceptée', not_selected: 'Non retenue', rejected: 'Refusée' }[application.status] ?? 'Envoyée'}
       </Badge>
-      <div className="form-actions">
-        {canEdit && <Button variant="outline" href={conversationHref(application.missionId, studentId)}>Messagerie</Button>}
-      </div>
+      {canEdit && ['accepted', 'not_selected'].includes(application.status) && <div className="form-actions">
+        <Button variant="outline" href={conversationHref(application.missionId, studentId)}>Messagerie</Button>
+      </div>}
       {editing === application.missionId ? (
         <ValidatedForm onSubmit={async (event, showErrors) => {
           event.preventDefault()

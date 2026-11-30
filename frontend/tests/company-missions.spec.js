@@ -6,7 +6,11 @@ test('l’étudiant attend le premier message avant de pouvoir répondre', async
     account: { id: 3, name: 'Issam', role: 'student', email_verified_at: '2026-01-01' },
   } }))
   await page.route('**/api/v1/missions', route => route.fulfill({ json: {
-    missions: [], applications: [{ missionId: 12, companyId: 1, company: 'Beta', title: 'Projet' }],
+    missions: [], applications: [
+      { missionId: 12, companyId: 1, company: 'Beta', title: 'Projet', status: 'submitted' },
+      { missionId: 13, companyId: 1, company: 'Beta', title: 'Projet refusé', status: 'rejected' },
+      { missionId: 14, companyId: 1, company: 'Beta', title: 'Projet accepté', status: 'accepted' },
+    ],
   } }))
   await page.route('**/api/v1/missions/12/applications/3/messages', route => route.fulfill({ json: {
     messages: contacted ? [{ id: 1, body: 'Bonjour', mine: false, read: true, created_at: '2026-11-30T11:00:00Z' }] : [],
@@ -18,6 +22,9 @@ test('l’étudiant attend le premier message avant de pouvoir répondre', async
   contacted = true
   await page.reload()
   await expect(page.getByRole('textbox', { name: 'Votre message' })).toBeVisible()
+  await page.getByRole('button', { name: 'Mes candidatures' }).click()
+  await expect(page.getByRole('link', { name: 'Messagerie', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'Messagerie', exact: true })).toHaveAttribute('href', '#messages?mission=14&etudiant=3')
 })
 
 test('deux projets pour le même candidat ouvrent une seule conversation', async ({ page }) => {
