@@ -38,9 +38,7 @@ class MissionWorkController extends Controller
         if ($user->role === 'company') {
             $query->where('m.company_id', $user->id)->whereNull('m.archived_at')->join('users as student', 'student.id', '=', 'm.selected_student_id')
                 ->leftJoin('student_profiles as student_profile', 'student_profile.user_id', '=', 'student.id')
-                ->leftJoin('student_ratings as rating', function ($join): void {
-                    $join->on('rating.student_id', '=', 'student.id')->on('rating.company_id', '=', 'm.company_id');
-                })
+                ->leftJoin('mission_student_ratings as rating', 'rating.mission_id', '=', 'm.id')
                 ->addSelect(['student.name as student', 'student.id as student_id', 'rating.score as student_rating'])
                 ->selectRaw('CASE WHEN student_profile.photo_path IS NULL THEN 0 ELSE 1 END AS student_has_photo');
         } else {
@@ -191,12 +189,12 @@ class MissionWorkController extends Controller
             abort_unless($mission->status === 'occupied' && $mission->completed_at && $mission->selected_student_id,
                 409, 'Terminez la mission avant de noter l’étudiant.');
             $score = (int) $request->validated('score');
-            $ratings = StudentRating::where('student_id', $mission->selected_student_id)->where('company_id', $company->id);
+            $ratings = StudentRating::where('mission_id', $mission->id);
             if ((int) $ratings->value('score') === $score) {
                 return;
             }
-            StudentRating::upsert([['student_id' => $mission->selected_student_id, 'company_id' => $company->id, 'score' => $score]],
-                ['student_id', 'company_id'], ['score']);
+            StudentRating::upsert([['mission_id' => $mission->id, 'student_id' => $mission->selected_student_id,
+                'company_id' => $company->id, 'score' => $score]], ['mission_id'], ['score']);
             MissionOperation::record($mission, 'student_rated', $company);
         });
 

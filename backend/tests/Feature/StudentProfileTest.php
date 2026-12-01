@@ -12,7 +12,7 @@ class StudentProfileTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_student_ratings_are_aggregated_by_distinct_company(): void
+    public function test_student_ratings_are_saved_per_mission_and_aggregated_on_the_profile(): void
     {
         $student = User::factory()->create(['role' => 'student']);
         $first = User::factory()->create(['role' => 'company', 'status' => 'verified']);
@@ -29,12 +29,17 @@ class StudentProfileTest extends TestCase
         $this->putJson($route, ['score' => 3])->assertOk();
         $this->putJson($route, ['score' => 4])->assertOk();
         $this->actingAs($student)->getJson('/api/v1/student/profile')->assertJsonPath('rating.count', 1);
+        $sameCompanyMission = $mission->replicate();
+        $sameCompanyMission->save();
+        $this->actingAs($first)->putJson("/api/v1/missions/{$sameCompanyMission->id}/student-rating", ['score' => 3])->assertOk();
+        $this->getJson('/api/v1/missions/work')->assertJsonPath('missions.0.student_rating', 3)
+            ->assertJsonPath('missions.1.student_rating', 4);
 
         $otherMission = $mission->replicate()->forceFill(['company_id' => $second->id]);
         $otherMission->save();
         $this->actingAs($second)->putJson("/api/v1/missions/{$otherMission->id}/student-rating", ['score' => 5])->assertOk();
-        $this->actingAs($student)->getJson('/api/v1/student/profile')->assertJsonPath('rating.count', 2)
-            ->assertJsonPath('rating.average', 4.5);
+        $this->actingAs($student)->getJson('/api/v1/student/profile')->assertJsonPath('rating.count', 3)
+            ->assertJsonPath('rating.company_count', 2)->assertJsonPath('rating.average', 4);
     }
 
     public function test_student_can_complete_profile_and_replace_or_remove_a_private_photo(): void

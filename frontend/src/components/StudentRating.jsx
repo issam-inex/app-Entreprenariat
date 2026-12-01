@@ -13,6 +13,7 @@ export function StudentRatingSummary({ rating }) {
     </span>
     <strong>{format.format(rating.average)}/5</strong>
     <span>{rating.count} avis</span>
+    {rating.company_count > 0 && <span>· {rating.company_count} {rating.company_count === 1 ? 'entreprise' : 'entreprises'}</span>}
   </div>
 }
 
