@@ -46,6 +46,8 @@ Le premier incrément expose une inscription commune `POST /auth/register` avec 
 
 ## Missions, candidatures et livrables
 
+Le catalogue étudiant classe les missions par date de publication décroissante, puis par identifiant décroissant en cas d’égalité.
+
 `GET /messages/unread` retourne le total et les compteurs par interlocuteur pour les conversations accessibles. Les messages exposent `read`. `POST /missions/{mission}/applications/{student}/messages/read` enregistre la lecture des messages reçus jusqu’à `through_id`, sans marquer ceux de l’expéditeur.
 
 La conversation retourne `can_send`. L’étudiant peut envoyer du texte ou une pièce jointe uniquement après un premier message de l’entreprise dans la conversation commune. Une tentative avant ce premier message renvoie 403.

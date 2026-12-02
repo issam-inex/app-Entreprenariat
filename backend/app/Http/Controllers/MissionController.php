@@ -43,7 +43,8 @@ class MissionController extends Controller
         } else {
             abort_unless($account->role === 'student', 403);
             $missions->whereIn('m.status', ['published', 'occupied'])->where('c.status', 'verified')
-                ->whereNotNull('c.email_verified_at')->whereNull('m.completed_at');
+                ->whereNotNull('c.email_verified_at')->whereNull('m.completed_at')
+                ->reorder('m.published_at', 'desc')->orderByDesc('m.id');
             $applications = DB::table('applications as a')->join('missions as m', 'm.id', '=', 'a.mission_id')
                 ->join('users as company', 'company.id', '=', 'm.company_id')
                 ->where('a.student_id', $account->id)->orderByDesc('m.id')
